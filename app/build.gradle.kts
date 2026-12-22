@@ -1,5 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -33,6 +34,19 @@ android {
     includeInBundle = false
   }
 
+  val releaseSigning = loadReleaseSigningConfig()
+
+  signingConfigs {
+    if (releaseSigning != null) {
+      create("release") {
+        storeFile = releaseSigning.storeFile
+        storePassword = releaseSigning.storePassword
+        keyAlias = releaseSigning.keyAlias
+        keyPassword = releaseSigning.keyPassword
+      }
+    }
+  }
+
   splits {
     abi {
       isEnable = true
@@ -44,6 +58,9 @@ android {
 
   buildTypes {
     named("release") {
+      if (releaseSigning != null) {
+        signingConfig = signingConfigs.getByName("release")
+      }
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(
@@ -168,6 +185,39 @@ dependencies {
 
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
+}
+
+/* ---------------- Signing helpers ---------------- */
+
+data class ReleaseSigningConfig(
+  val storeFile: File,
+  val storePassword: String,
+  val keyAlias: String,
+  val keyPassword: String
+)
+
+fun loadReleaseSigningConfig(): ReleaseSigningConfig? {
+  val props = Properties()
+  val localPropertiesFile = rootProject.file("local.properties")
+  if (localPropertiesFile.isFile) {
+    localPropertiesFile.inputStream().use(props::load)
+  }
+
+  fun prop(name: String): String? =
+    props.getProperty(name)?.takeIf { it.isNotBlank() }
+      ?: System.getenv(name)?.takeIf { it.isNotBlank() }
+
+  val storePath = prop("RELEASE_STORE_FILE") ?: return null
+  val storePassword = prop("RELEASE_STORE_PASSWORD") ?: return null
+  val keyAlias = prop("RELEASE_KEY_ALIAS") ?: return null
+  val keyPassword = prop("RELEASE_KEY_PASSWORD") ?: return null
+
+  return ReleaseSigningConfig(
+    storeFile = rootProject.file(storePath),
+    storePassword = storePassword,
+    keyAlias = keyAlias,
+    keyPassword = keyPassword
+  )
 }
 
 /* ---------------- Git helpers ---------------- */
