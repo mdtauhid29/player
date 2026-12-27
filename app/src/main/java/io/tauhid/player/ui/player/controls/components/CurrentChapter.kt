@@ -37,7 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.preference.collectAsState
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
 import io.tauhid.player.ui.theme.controlColor
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
+import io.tauhid.player.ui.theme.playerLiquidPress
 import io.tauhid.player.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -56,20 +61,13 @@ fun CurrentChapter(
       modifier
         .height(45.dp)
         .widthIn(max = 220.dp)
-        .clip(RoundedCornerShape(50))
+        .playerLiquidPress(shape = LiquidCapsuleShape)
         .clickable(onClick = onClick),
-    shape = RoundedCornerShape(50),
-    color =
-        MaterialTheme.colorScheme.surfaceContainer.copy(
-          alpha = 0.55f,
-        ),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape = LiquidCapsuleShape,
+    color = playerLiquidGlassColor(),
+    contentColor = playerHudContentColor(),
     tonalElevation = 0.dp,
-    border =
-        BorderStroke(
-          1.dp,
-          MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-        ),
+    border = playerLiquidGlassBorder(),
   ) {
     AnimatedContent(
       targetState = chapter,
@@ -105,7 +103,7 @@ fun CurrentChapter(
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = controlColor,
             overflow = TextOverflow.Clip,
           )
           Text(
@@ -115,7 +113,7 @@ fun CurrentChapter(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = controlColor,
             modifier = Modifier.basicMarquee(),
           )
         }

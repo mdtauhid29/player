@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -92,6 +95,8 @@ import io.tauhid.player.ui.browser.cards.FolderCard
 import io.tauhid.player.ui.browser.cards.VideoCard
 import io.tauhid.player.ui.browser.components.BrowserBottomBar
 import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.browser.components.LiquidBrowserSearchBar
+import io.tauhid.player.ui.browser.components.LiquidQuickPlayFabMenu
 import io.tauhid.player.ui.browser.dialogs.AddToPlaylistDialog
 import io.tauhid.player.ui.browser.dialogs.DeleteConfirmationDialog
 import io.tauhid.player.ui.browser.dialogs.FileOperationProgressDialog
@@ -103,6 +108,8 @@ import io.tauhid.player.ui.browser.dialogs.VisibilityToggle
 import io.tauhid.player.ui.browser.selection.rememberSelectionManager
 import io.tauhid.player.ui.browser.states.EmptyState
 import io.tauhid.player.ui.browser.states.PermissionDeniedState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.LocalLiquidTopBarHeight
 import io.tauhid.player.ui.utils.LocalBackStack
 import io.tauhid.player.utils.media.CopyPasteOps
 import io.tauhid.player.utils.media.MediaUtils
@@ -423,101 +430,64 @@ fun FileSystemBrowserScreen(path: String? = null) {
   )
 
   // Main content
-  Box(modifier = Modifier.fillMaxSize()) {
-    Scaffold(
-      topBar = {
-        if (isSearching) {
-          // Search mode - show search bar instead of top bar
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = {
-                  Text(
-                    if (isAtRoot) {
-                      "Search in all storage volumes..."
-                    } else {
-                      "Search in ${breadcrumbs.lastOrNull()?.name ?: "folder"}..."
-                    }
-                  )
-                },
-                leadingIcon = {
-                  Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                  )
-                },
-                trailingIcon = {
-                  IconButton(
-                    onClick = {
-                      isSearching = false
-                      searchQuery = ""
-                    },
-                  ) {
-                    Icon(
-                      imageVector = Icons.Filled.Close,
-                      contentDescription = "Cancel",
-                    )
-                  }
-                },
-                modifier = Modifier.focusRequester(focusRequester),
-              )
-            },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {
-            // Empty content for SearchBar
-          }
-        } else {
-          BrowserTopBar(
-            title = if (isAtRoot) {
-              stringResource(io.tauhid.player.R.string.app_name)
-            } else {
-              breadcrumbs.lastOrNull()?.name ?: "Tree View"
-            },
-            isInSelectionMode = isInSelectionMode,
-            selectedCount = selectedCount,
-            totalCount = totalCount,
-            onBackClick = if (isAtRoot) {
-              null
-            } else {
-              { backstack.removeLastOrNull() }
-            },
-            onCancelSelection = {
-              folderSelectionManager.clear()
-              videoSelectionManager.clear()
-            },
-            onSortClick = { sortDialogOpen.value = true },
-            onSearchClick = {
-              isSearching = !isSearching
-            },
-            onSettingsClick = {
-              backstack.add(io.tauhid.player.ui.preferences.PreferencesScreen)
-            },
-            onDeleteClick = if (videoSelectionManager.isInSelectionMode && !isMixedSelection) {
-              null
-            } else {
-              { deleteDialogOpen.value = true }
-            },
-            onRenameClick = if (videoSelectionManager.isSingleSelection && !isMixedSelection) {
-              null
-            } else {
-              null
-            },
-            isSingleSelection = videoSelectionManager.isSingleSelection && !isMixedSelection,
-            onInfoClick = if (videoSelectionManager.isInSelectionMode && !folderSelectionManager.isInSelectionMode) {
-              {
-                val video = videoSelectionManager.getSelectedItems().firstOrNull()
-                if (video != null) {
+  LiquidScreenLayout(
+    topBar = {
+      if (isSearching) {
+        LiquidBrowserSearchBar(
+          query = searchQuery,
+          onQueryChange = { searchQuery = it },
+          placeholder = if (isAtRoot) {
+            "Search in all storage volumes..."
+          } else {
+            "Search in ${breadcrumbs.lastOrNull()?.name ?: "folder"}..."
+          },
+          onClose = {
+            isSearching = false
+            searchQuery = ""
+          },
+          focusRequester = focusRequester,
+        )
+      } else {
+        BrowserTopBar(
+          title = if (isAtRoot) {
+            stringResource(io.tauhid.player.R.string.app_name)
+          } else {
+            breadcrumbs.lastOrNull()?.name ?: "Tree View"
+          },
+          isInSelectionMode = isInSelectionMode,
+          selectedCount = selectedCount,
+          totalCount = totalCount,
+          onBackClick = if (isAtRoot) {
+            null
+          } else {
+            { backstack.removeLastOrNull() }
+          },
+          onCancelSelection = {
+            folderSelectionManager.clear()
+            videoSelectionManager.clear()
+          },
+          onSortClick = { sortDialogOpen.value = true },
+          onSearchClick = {
+            isSearching = !isSearching
+          },
+          onSettingsClick = {
+            backstack.add(io.tauhid.player.ui.preferences.PreferencesScreen)
+          },
+          onDeleteClick = if (videoSelectionManager.isInSelectionMode && !isMixedSelection) {
+            null
+          } else {
+            { deleteDialogOpen.value = true }
+          },
+          onRenameClick = if (videoSelectionManager.isSingleSelection && !isMixedSelection) {
+            null
+          } else {
+            null
+          },
+          isSingleSelection = videoSelectionManager.isSingleSelection && !isMixedSelection,
+          onInfoClick = if (videoSelectionManager.isInSelectionMode && !folderSelectionManager.isInSelectionMode) {
+            {
+              val video = videoSelectionManager.getSelectedItems().firstOrNull()
+              if (video != null) {
                   val intent = Intent(context, io.tauhid.player.ui.mediainfo.MediaInfoActivity::class.java)
                   intent.action = Intent.ACTION_VIEW
                   intent.data = video.uri
@@ -628,73 +598,68 @@ fun FileSystemBrowserScreen(path: String? = null) {
       },
       floatingActionButton = {
         if (isAtRoot) {
-          FloatingActionButtonMenu(
-            modifier = Modifier.padding(bottom = 88.dp),
+          LiquidQuickPlayFabMenu(
+            visible = !isInSelectionMode && isFabVisible.value && !io.tauhid.player.ui.browser.MainScreen.getPermissionDeniedState(),
             expanded = isFabExpanded.value,
-            button = {
-              TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                  if (isFabExpanded.value) {
-                    TooltipAnchorPosition.Start
-                  } else {
-                    TooltipAnchorPosition.Above
-                  }
-                ),
-                tooltip = { PlainTooltip { Text("Toggle menu") } },
-                state = rememberTooltipState(),
-              ) {
-                ToggleFloatingActionButton(
-                  modifier = Modifier
-                    .animateFloatingActionButton(
-                      visible = !isInSelectionMode && isFabVisible.value && !io.tauhid.player.ui.browser.MainScreen.getPermissionDeniedState(),
-                      alignment = Alignment.BottomEnd,
-                    ),
-                  checked = isFabExpanded.value,
-                  onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-                ) {
-                  val imageVector by remember {
-                    derivedStateOf {
-                      if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.PlayArrow
-                    }
-                  }
-                  Icon(
-                    painter = rememberVectorPainter(imageVector),
-                    contentDescription = null,
-                    modifier = Modifier.animateIcon({ checkedProgress }),
-                  )
+            onToggle = { isFabExpanded.value = !isFabExpanded.value },
+            onOpenFile = {
+              isFabExpanded.value = false
+              filePicker.launch(arrayOf("video/*"))
+            },
+            onPlayRecent = {
+              isFabExpanded.value = false
+              coroutineScope.launch {
+                val recentlyPlayedVideos = io.tauhid.player.utils.history.RecentlyPlayedOps.getRecentlyPlayed(limit = 1)
+                val lastPlayed = recentlyPlayedVideos.firstOrNull()
+                if (lastPlayed != null) {
+                  MediaUtils.playFile(lastPlayed.filePath, context, "recently_played_button")
                 }
               }
             },
-          ) {
-            FloatingActionButtonMenuItem(
-              onClick = {
-                isFabExpanded.value = false
-                filePicker.launch(arrayOf("video/*"))
-              },
-              icon = { Icon(Icons.Filled.FileOpen, contentDescription = null) },
-              text = { Text(text = "Open File") },
-            )
-
-            FloatingActionButtonMenuItem(
-              onClick = {
-                isFabExpanded.value = false
-                coroutineScope.launch {
-                  val recentlyPlayedVideos = io.tauhid.player.utils.history.RecentlyPlayedOps.getRecentlyPlayed(limit = 1)
-                  val lastPlayed = recentlyPlayedVideos.firstOrNull()
-                  if (lastPlayed != null) {
-                    MediaUtils.playFile(lastPlayed.filePath, context, "recently_played_button")
-                  }
-                }
-              },
-              icon = { Icon(Icons.Filled.History, contentDescription = null) },
-              text = { Text(text = "Recently Played") },
-            )
-
-          }
+            navigationBarHeight = navigationBarHeight,
+          )
         }
       },
-    ) { padding ->
-      Box(modifier = Modifier.padding(padding)) {
+      bottomOverlay = {
+        AnimatedVisibility(
+          visible = showFloatingBottomBar,
+          enter = slideInVertically(
+            animationSpec = tween(durationMillis = animationDuration),
+            initialOffsetY = { fullHeight -> fullHeight }
+          ),
+          exit = slideOutVertically(
+            animationSpec = tween(durationMillis = animationDuration),
+            targetOffsetY = { fullHeight -> fullHeight }
+          ),
+        ) {
+          BrowserBottomBar(
+            isSelectionMode = true,
+            onCopyClick = {
+              operationType.value = CopyPasteOps.OperationType.Copy
+              if (CopyPasteOps.canUseDirectFileOperations()) {
+                folderPickerOpen.value = true
+              } else {
+                treePickerLauncher.launch(null)
+              }
+            },
+            onMoveClick = {
+              operationType.value = CopyPasteOps.OperationType.Move
+              if (CopyPasteOps.canUseDirectFileOperations()) {
+                folderPickerOpen.value = true
+              } else {
+                treePickerLauncher.launch(null)
+              }
+            },
+            onRenameClick = { renameDialogOpen.value = true },
+            onDeleteClick = { deleteDialogOpen.value = true },
+            onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
+            showRename = videoSelectionManager.isSingleSelection,
+            modifier = Modifier.padding(bottom = 0.dp)
+          )
+        }
+      },
+    ) { topBarPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         when (permissionState.status) {
           PermissionStatus.Granted -> {
             if (isSearching) {
@@ -793,51 +758,11 @@ fun FileSystemBrowserScreen(path: String? = null) {
           is PermissionStatus.Denied -> {
             PermissionDeniedState(
               onRequestPermission = { permissionState.launchPermissionRequest() },
-              modifier = Modifier,
+              modifier = Modifier.padding(top = topBarPadding),
             )
           }
         }
       }
-    }
-
-    // Independent Floating Bottom Bar - positioned at absolute bottom
-    // Play Store gating is intentionally bypassed here.
-    AnimatedVisibility(
-      visible = showFloatingBottomBar,
-      enter = slideInVertically(
-        animationSpec = tween(durationMillis = animationDuration),
-        initialOffsetY = { fullHeight -> fullHeight }
-      ),
-      exit = slideOutVertically(
-        animationSpec = tween(durationMillis = animationDuration),
-        targetOffsetY = { fullHeight -> fullHeight }
-      ),
-      modifier = Modifier.align(Alignment.BottomCenter)
-    ) {
-      BrowserBottomBar(
-        isSelectionMode = true,
-        onCopyClick = {
-          operationType.value = CopyPasteOps.OperationType.Copy
-          if (CopyPasteOps.canUseDirectFileOperations()) {
-            folderPickerOpen.value = true
-          } else {
-            treePickerLauncher.launch(null)
-          }
-        },
-        onMoveClick = {
-          operationType.value = CopyPasteOps.OperationType.Move
-          if (CopyPasteOps.canUseDirectFileOperations()) {
-            folderPickerOpen.value = true
-          } else {
-            treePickerLauncher.launch(null)
-          }
-        },
-        onRenameClick = { renameDialogOpen.value = true },
-        onDeleteClick = { deleteDialogOpen.value = true },
-        onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
-        showRename = videoSelectionManager.isSingleSelection,
-        modifier = Modifier.padding(bottom = 0.dp) // Zero bottom padding - absolute bottom
-      )
     }
 
     // Dialogs
@@ -946,7 +871,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
         viewModel.refresh()
       },
     )
-  }
 }
 
 /**
@@ -1035,12 +959,16 @@ private fun FileSystemBrowserContent(
     }
   }
 
+  val topBarPadding = LocalLiquidTopBarHeight.current
+  val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+  val bottomContentPadding = maxOf(navigationBarHeight, navBottomInset + 16.dp)
+
   when {
     isLoading -> {
       Box(
         modifier = modifier
           .fillMaxSize()
-          .padding(bottom = 80.dp), // Account for bottom navigation bar
+          .padding(top = topBarPadding, bottom = bottomContentPadding),
         contentAlignment = Alignment.Center,
       ) {
         CircularProgressIndicator(
@@ -1052,7 +980,7 @@ private fun FileSystemBrowserContent(
 
     error != null -> {
       Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().padding(top = topBarPadding),
         contentAlignment = Alignment.Center,
       ) {
         EmptyState(
@@ -1065,7 +993,7 @@ private fun FileSystemBrowserContent(
 
     items.isEmpty() && !isLoading && !isAtRoot -> {
       Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().padding(top = topBarPadding),
         contentAlignment = Alignment.Center,
       ) {
         EmptyState(
@@ -1098,6 +1026,7 @@ private fun FileSystemBrowserContent(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         listState = listState,
+        indicatorTopPadding = topBarPadding,
         modifier = modifier.fillMaxSize(),
       ) {
         Box(
@@ -1109,7 +1038,8 @@ private fun FileSystemBrowserContent(
             contentPadding = PaddingValues(
               start = 8.dp,
               end = 8.dp,
-              bottom = navigationBarHeight
+              top = topBarPadding + 4.dp,
+              bottom = bottomContentPadding,
             ),
           ) {
             // Breadcrumb navigation (if not at root)
@@ -1286,6 +1216,8 @@ private fun FileSystemSearchContent(
       }
 
       else -> {
+        val topBarPadding = LocalLiquidTopBarHeight.current
+        val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         Box(
           modifier = Modifier.fillMaxSize()
         ) {
@@ -1296,8 +1228,8 @@ private fun FileSystemSearchContent(
             contentPadding = PaddingValues(
               start = 8.dp,
               end = 8.dp,
-              top = 12.dp,
-              bottom = navigationBarHeight
+              top = topBarPadding + 8.dp,
+              bottom = maxOf(navigationBarHeight, navBottomInset + 16.dp),
             ),
           ) {
             // Separate folders and videos for proper ordering and deduplicate

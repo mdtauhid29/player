@@ -3,26 +3,23 @@ package io.tauhid.player.ui.preferences
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,9 +32,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.glass.BarGlyphButton
+import io.tauhid.player.ui.theme.LiquidScreenLayout
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import io.tauhid.player.preferences.AdvancedPreferences
@@ -148,57 +147,40 @@ data class ConfigEditorScreen(
       }
     }
 
-    Column(
-      modifier = Modifier.fillMaxSize()
-    ) {
-      // Fixed TopAppBar
-      TopAppBar(
-        title = {
-          Column {
-            Text(
-              text  = screenTitle,
-              style = MaterialTheme.typography.headlineSmall,
-              fontWeight = FontWeight.ExtraBold,
-              color = MaterialTheme.colorScheme.primary,
-            )
-            if (hasUnsavedChanges) {
-              Text(
-                text  = "Unsaved changes",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.secondary,
-              )
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    LiquidScreenLayout(
+      topBar = {
+        BrowserTopBar(
+          title = if (hasUnsavedChanges) "$screenTitle • Unsaved" else screenTitle,
+          isInSelectionMode = false,
+          selectedCount = 0,
+          totalCount = 0,
+          onCancelSelection = {},
+          onBackClick = backStack::removeLastOrNull,
+          additionalActions = {
+            BarGlyphButton(
+              onClick = { saveConfig() },
+              enabled = hasUnsavedChanges,
+              contentDescription = "Save",
+              tint = if (hasUnsavedChanges) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+              },
+              size = 38.dp,
+            ) {
+              Icon(Icons.Default.Check, contentDescription = "Save", modifier = Modifier.size(20.dp))
             }
-          }
-        },
-        navigationIcon = {
-          IconButton(onClick = backStack::removeLastOrNull) {
-            Icon(
-              Icons.AutoMirrored.Default.ArrowBack,
-              contentDescription = "Back",
-              tint = MaterialTheme.colorScheme.secondary,
-            )
-          }
-        },
-        actions = {
-          IconButton(
-            onClick  = { saveConfig() },
-            enabled  = hasUnsavedChanges,
-            modifier = Modifier.padding(horizontal = 12.dp).size(40.dp),
-            colors   = IconButtonDefaults.iconButtonColors(
-              containerColor        = if (hasUnsavedChanges) MaterialTheme.colorScheme.primaryContainer
-                                      else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-              contentColor          = if (hasUnsavedChanges) MaterialTheme.colorScheme.onPrimaryContainer
-                                      else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-              disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-              disabledContentColor   = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-            ),
-            shape = RoundedCornerShape(8.dp),
-          ) {
-            Icon(Icons.Default.Check, contentDescription = "Save")
-          }
-        },
-      )
-      
+          },
+        )
+      },
+    ) { topBarPadding ->
+      Column(
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(top = topBarPadding, bottom = navBottomInset),
+      ) {
       // Editor content with IME padding
       val scrollState = rememberScrollState()
       Box(
@@ -221,6 +203,7 @@ data class ConfigEditorScreen(
           ),
           cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         )
+      }
       }
     }
   }

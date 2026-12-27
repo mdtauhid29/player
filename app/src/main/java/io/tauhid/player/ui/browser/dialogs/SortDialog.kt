@@ -1,40 +1,31 @@
 package io.tauhid.player.ui.browser.dialogs
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,10 +33,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.tauhid.player.ui.glass.GlassChip
+import io.tauhid.player.ui.glass.GlassDialogContainer
+import io.tauhid.player.ui.glass.GlassPill
+import io.tauhid.player.ui.glass.flatGlassWash
+import io.tauhid.player.ui.glass.glassCardShape
+import io.tauhid.player.ui.glass.glassPressable
 
 @Composable
 fun SortDialog(
@@ -62,7 +60,7 @@ fun SortDialog(
   modifier: Modifier = Modifier,
   visibilityToggles: List<VisibilityToggle> = emptyList(),
   viewModeSelector: ViewModeSelector? = null,
-  layoutModeSelector:  ViewModeSelector? = null,
+  layoutModeSelector: ViewModeSelector? = null,
   folderGridColumnSelector: GridColumnSelector? = null,
   videoGridColumnSelector: GridColumnSelector? = null,
   showSortOptions: Boolean = true,
@@ -72,23 +70,27 @@ fun SortDialog(
   if (!isOpen) return
 
   val (ascLabel, descLabel) = getLabelForType(sortType, sortOrderAsc)
+  val maxDialogContentHeight = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
 
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = {
+  GlassDialogContainer(
+    onDismiss = onDismiss,
+    modifier = modifier,
+  ) {
+    Column(
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
       Text(
         text = title,
         style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
       )
-    },
-    text = {
+
       Column(
-        modifier =
-          Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(max = maxDialogContentHeight)
+          .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         if (showSortOptions) {
@@ -111,7 +113,9 @@ fun SortDialog(
 
         if (viewModeSelector != null || layoutModeSelector != null) {
           Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            modifier = Modifier
+              .fillMaxWidth()
+              .height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.Top,
           ) {
@@ -126,7 +130,7 @@ fun SortDialog(
             if (viewModeSelector != null && layoutModeSelector != null) {
               VerticalDivider(
                 modifier = Modifier.padding(vertical = 8.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
               )
             }
 
@@ -152,13 +156,26 @@ fun SortDialog(
           )
         }
       }
-    },
-    confirmButton = {},
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    tonalElevation = 6.dp,
-    shape = MaterialTheme.shapes.extraLarge,
-    modifier = modifier,
-  )
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+      ) {
+        GlassPill(
+          onClick = onDismiss,
+          height = 40.dp,
+          horizontalPadding = 18.dp,
+          tint = MaterialTheme.colorScheme.primary,
+        ) {
+          Text(
+            text = "Done",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+          )
+        }
+      }
+    }
+  }
 }
 
 data class VisibilityToggle(
@@ -185,10 +202,6 @@ data class GridColumnSelector(
   val steps: Int = 2,
 )
 
-// -----------------------------------------------------------------------------
-// Consolidated internal composable for sort UI (Material You styling)
-// -----------------------------------------------------------------------------
-
 @Composable
 private fun SortTypeSelector(
   sortType: String,
@@ -204,7 +217,7 @@ private fun SortTypeSelector(
     Text(
       text = "Sort by",
       style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Medium,
+      fontWeight = FontWeight.SemiBold,
       color = MaterialTheme.colorScheme.onSurface,
     )
 
@@ -215,7 +228,7 @@ private fun SortTypeSelector(
     ) {
       types.forEachIndexed { index, type ->
         val selected = sortType == type
-        val shape = RoundedCornerShape(16.dp)
+        val shape = glassCardShape(16.dp)
 
         Column(
           horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,20 +238,8 @@ private fun SortTypeSelector(
             modifier =
               Modifier
                 .size(56.dp)
-                .clip(shape)
-                .background(
-                  color =
-                    if (selected) {
-                      MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                      MaterialTheme.colorScheme.surfaceContainerHighest
-                    },
-                )
-                .clickable(
-                  onClick = { onSortTypeChange(type) },
-                  interactionSource = remember { MutableInteractionSource() },
-                  indication = ripple(bounded = true),
-                ),
+                .flatGlassWash(shape = shape, isSelected = selected)
+                .glassPressable(onClick = { onSortTypeChange(type) }),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
@@ -246,7 +247,7 @@ private fun SortTypeSelector(
               contentDescription = type,
               tint =
                 if (selected) {
-                  MaterialTheme.colorScheme.onPrimaryContainer
+                  MaterialTheme.colorScheme.primary
                 } else {
                   MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -257,10 +258,10 @@ private fun SortTypeSelector(
           Text(
             text = type,
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color =
               if (selected) {
-                MaterialTheme.colorScheme.onSurface
+                MaterialTheme.colorScheme.primary
               } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
               },
@@ -282,27 +283,29 @@ private fun SortOrderSelector(
   val options = listOf(ascLabel, descLabel)
   val selectedIndex = if (sortOrderAsc) 0 else 1
 
-  SingleChoiceSegmentedButtonRow(
+  Row(
     modifier = modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     options.forEachIndexed { index, label ->
-      SegmentedButton(
-        shape =
-          SegmentedButtonDefaults.itemShape(
-            index = index,
-            count = options.size,
-          ),
+      GlassChip(
         onClick = { onSortOrderChange(index == 0) },
         selected = index == selectedIndex,
-        icon = {
-          Icon(
-            if (index == 0) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-          )
-        },
+        modifier = Modifier.weight(1f),
+        height = 40.dp,
+        contentPadding = PaddingValues(horizontal = 12.dp),
       ) {
-        Text(label)
+        Icon(
+          imageVector = if (index == 0) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+          contentDescription = null,
+          modifier = Modifier.size(18.dp),
+        )
+        Text(
+          text = label,
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = if (index == selectedIndex) FontWeight.SemiBold else FontWeight.Medium,
+          maxLines = 1,
+        )
       }
     }
   }
@@ -319,18 +322,14 @@ private fun ViewModeSelectorComponent(
   val selectedIndex = if (viewModeSelector.isFirstOptionSelected) 0 else 1
 
   Column(
-    modifier = modifier,
+    modifier = modifier.alpha(if (enabled) 1f else 0.42f),
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(
       text = viewModeSelector.label,
       style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Medium,
-      color = if (enabled) {
-        MaterialTheme.colorScheme.onSurface
-      } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-      },
+      fontWeight = FontWeight.SemiBold,
+      color = MaterialTheme.colorScheme.onSurface,
     )
 
     Row(
@@ -339,45 +338,33 @@ private fun ViewModeSelectorComponent(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       options.forEachIndexed { index, label ->
-        val selected = index == selectedIndex
-        val shape = RoundedCornerShape(12.dp)
+        val selected = index == selectedIndex && enabled
+        val shape = glassCardShape(14.dp)
 
         Column(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(6.dp),
           modifier = Modifier
-            .clip(shape)
-            .clickable(enabled = enabled) { 
+            .clickable(enabled = enabled) {
               if (enabled) {
                 viewModeSelector.onViewModeChange(index == 0)
               }
             }
-            .padding(8.dp),
+            .padding(6.dp),
         ) {
           Box(
             modifier = Modifier
               .size(44.dp)
-              .clip(shape)
-              .background(
-                color = if (selected && enabled) {
-                  MaterialTheme.colorScheme.primaryContainer
-                } else if (enabled) {
-                  MaterialTheme.colorScheme.surfaceContainerHighest
-                } else {
-                  MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.38f)
-                },
-              ),
+              .flatGlassWash(shape = shape, isSelected = selected),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
               imageVector = icons[index],
               contentDescription = label,
-              tint = if (selected && enabled) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-              } else if (enabled) {
-                MaterialTheme.colorScheme.onSurfaceVariant
+              tint = if (selected) {
+                MaterialTheme.colorScheme.primary
               } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                MaterialTheme.colorScheme.onSurfaceVariant
               },
               modifier = Modifier.size(20.dp),
             )
@@ -386,13 +373,11 @@ private fun ViewModeSelectorComponent(
           Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = if (selected && enabled) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected && enabled) {
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) {
               MaterialTheme.colorScheme.primary
-            } else if (enabled) {
-              MaterialTheme.colorScheme.onSurfaceVariant
             } else {
-              MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+              MaterialTheme.colorScheme.onSurfaceVariant
             },
           )
         }
@@ -411,9 +396,8 @@ private fun VisibilityTogglesSection(
 
   Column(
     modifier = modifier,
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    // Header row with Fields text and dropdown button
     Row(
       modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -422,13 +406,11 @@ private fun VisibilityTogglesSection(
       Text(
         text = "Fields",
         style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
       )
 
-      IconButton(
-        onClick = { expanded = !expanded },
-      ) {
+      IconButton(onClick = { expanded = !expanded }) {
         Icon(
           imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.ArrowDropDown,
           contentDescription = if (expanded) "Collapse" else "Expand",
@@ -437,7 +419,6 @@ private fun VisibilityTogglesSection(
       }
     }
 
-    // Expandable filter chips section
     if (expanded) {
       FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -445,17 +426,17 @@ private fun VisibilityTogglesSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
         toggles.forEach { toggle ->
-          FilterChip(
-            selected = toggle.checked,
+          GlassChip(
             onClick = { toggle.onCheckedChange(!toggle.checked) },
-            label = {
-              Text(
-                text = toggle.label,
-                style = MaterialTheme.typography.labelLarge,
-              )
-            },
-            leadingIcon = null,
-          )
+            selected = toggle.checked,
+            height = 34.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp),
+          ) {
+            Text(
+              text = toggle.label,
+              style = MaterialTheme.typography.labelLarge,
+            )
+          }
         }
       }
     }
@@ -474,7 +455,7 @@ private fun GridColumnSelectorComponent(
     Text(
       text = gridColumnSelector.label,
       style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Medium,
+      fontWeight = FontWeight.SemiBold,
       color = MaterialTheme.colorScheme.onSurface,
     )
 
@@ -510,7 +491,7 @@ private fun GridColumnsSection(
     Text(
       text = "Grid Columns",
       style = MaterialTheme.typography.titleMedium,
-      fontWeight = FontWeight.Medium,
+      fontWeight = FontWeight.SemiBold,
       color = MaterialTheme.colorScheme.onSurface,
     )
 

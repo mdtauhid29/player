@@ -5,43 +5,32 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.tauhid.player.ui.glass.flatGlassWash
+import io.tauhid.player.ui.glass.glassCardShape
 
 /**
- * A card container for grouping related preferences, mimicking modern Android settings UI.
+ * A card container for grouping related preferences with iOS-style frosted glass surface.
  */
 @Composable
 fun PreferenceCard(
   modifier: Modifier = Modifier,
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  Card(
+  Column(
     modifier = modifier
       .fillMaxWidth()
-      .padding(horizontal = 16.dp, vertical = 8.dp),
-    shape = RoundedCornerShape(28.dp),
-    colors = CardDefaults.cardColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
-    ),
-    elevation = CardDefaults.cardElevation(
-      defaultElevation = 0.dp,
-    ),
-  ) {
-    Column(
-      modifier = Modifier.padding(vertical = 8.dp),
-      verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-      content()
-    }
-  }
+      .padding(horizontal = 16.dp, vertical = 8.dp)
+      .flatGlassWash(shape = glassCardShape(24.dp))
+      .padding(vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(0.dp),
+    content = content,
+  )
 }
 
 /**

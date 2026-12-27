@@ -1,6 +1,7 @@
 package io.tauhid.player.presentation.components.pullrefresh
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -51,6 +54,7 @@ fun PullRefreshBox(
   enabled: Boolean = true,
   listState: LazyListState? = null,
   delayAfterRefresh: Long = 800L,
+  indicatorTopPadding: Dp = 0.dp,
   content: @Composable BoxScope.() -> Unit,
 ) {
   val coroutineScope = rememberCoroutineScope()
@@ -83,7 +87,9 @@ fun PullRefreshBox(
       PullToRefreshDefaults.IndicatorBox(
         state = pullToRefreshState,
         isRefreshing = isRefreshing.value,
-        modifier = Modifier.align(Alignment.TopCenter),
+        modifier = Modifier
+          .align(Alignment.TopCenter)
+          .padding(top = indicatorTopPadding),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
       ) {
         // Same Expressive LoadingIndicator used by the player buffering spinner.

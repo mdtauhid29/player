@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import io.tauhid.player.R
 import io.tauhid.player.preferences.preference.PreferenceStore
 import io.tauhid.player.preferences.preference.getEnum
+import io.tauhid.player.ui.glass.GlassPreset
+import io.tauhid.player.ui.glass.MotionPreset
 import io.tauhid.player.ui.theme.AppTheme
 import io.tauhid.player.ui.theme.DarkMode
 import io.tauhid.player.ui.theme.spacing
@@ -23,6 +25,10 @@ class AppearancePreferences(
   val darkMode = preferenceStore.getEnum("dark_mode", DarkMode.System)
   val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Dynamic)
   val amoledMode = preferenceStore.getBoolean("amoled_mode", false)
+  val glassPreset = preferenceStore.getEnum("glass_preset", GlassPreset.Crystal)
+  val motionPreset = preferenceStore.getEnum("motion_preset", MotionPreset.Bouncy)
+  val auroraBackdrop = preferenceStore.getBoolean("aurora_backdrop", true)
+  val reduceTransparency = preferenceStore.getBoolean("reduce_transparency", false)
   val unlimitedNameLines = preferenceStore.getBoolean("unlimited_name_lines", false)
   val hidePlayerButtonsBackground = preferenceStore.getBoolean("hide_player_buttons_background", false)
   val showUnplayedOldVideoLabel = preferenceStore.getBoolean("show_unplayed_old_video_label", true)

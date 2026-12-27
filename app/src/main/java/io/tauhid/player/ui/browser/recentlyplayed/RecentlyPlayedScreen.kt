@@ -70,9 +70,12 @@ import io.tauhid.player.presentation.components.pullrefresh.PullRefreshBox
 import io.tauhid.player.ui.browser.cards.FolderCard
 import io.tauhid.player.ui.browser.cards.VideoCard
 import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.browser.components.LiquidQuickPlayFabMenu
 import io.tauhid.player.ui.browser.playlist.PlaylistDetailScreen
 import io.tauhid.player.ui.browser.selection.rememberSelectionManager
 import io.tauhid.player.ui.browser.states.EmptyState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.LocalLiquidTopBarHeight
 import io.tauhid.player.ui.utils.LocalBackStack
 import io.tauhid.player.utils.media.MediaUtils
 import kotlinx.coroutines.launch
@@ -181,102 +184,58 @@ object RecentlyPlayedScreen : Screen {
       onExpandedChange = { isFabExpanded.value = it },
     )
 
-    Scaffold(
-        topBar = {
-          BrowserTopBar(
-            title = "Recently Played",
-            isInSelectionMode = selectionManager.isInSelectionMode,
-            selectedCount = selectionManager.selectedCount,
-            totalCount = recentItems.size,
-            onBackClick = null, // No back button for recently played screen
-            onCancelSelection = { selectionManager.clear() },
-            onSortClick = null, // No sorting in recently played
-            onSettingsClick = {
-              backStack.add(io.tauhid.player.ui.preferences.PreferencesScreen)
-            },
-            isSingleSelection = selectionManager.isSingleSelection,
-            onInfoClick = null, // No info in recently played
-            onShareClick = null,
-            onPlayClick = null,
-            onSelectAll = { selectionManager.selectAll() },
-            onInvertSelection = { selectionManager.invertSelection() },
-            onDeselectAll = { selectionManager.clear() },
-            onDeleteClick = { deleteDialogOpen.value = true },
-          )
-        },
+    LiquidScreenLayout(
+      topBar = {
+        BrowserTopBar(
+          title = "Recently Played",
+          isInSelectionMode = selectionManager.isInSelectionMode,
+          selectedCount = selectionManager.selectedCount,
+          totalCount = recentItems.size,
+          onBackClick = null, // No back button for recently played screen
+          onCancelSelection = { selectionManager.clear() },
+          onSortClick = null, // No sorting in recently played
+          onSettingsClick = {
+            backStack.add(io.tauhid.player.ui.preferences.PreferencesScreen)
+          },
+          isSingleSelection = selectionManager.isSingleSelection,
+          onInfoClick = null, // No info in recently played
+          onShareClick = null,
+          onPlayClick = null,
+          onSelectAll = { selectionManager.selectAll() },
+          onInvertSelection = { selectionManager.invertSelection() },
+          onDeselectAll = { selectionManager.clear() },
+          onDeleteClick = { deleteDialogOpen.value = true },
+        )
+      },
       floatingActionButton = {
-        FloatingActionButtonMenu(
-          modifier = Modifier
-            .padding( bottom = 88.dp),
+        LiquidQuickPlayFabMenu(
+          visible = !selectionManager.isInSelectionMode && isFabVisible.value,
           expanded = isFabExpanded.value,
-          button = {
-            TooltipBox(
-              positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                if (isFabExpanded.value) {
-                  TooltipAnchorPosition.Start
-                } else {
-                  TooltipAnchorPosition.Above
-                }
-              ),
-              tooltip = { PlainTooltip { Text("Toggle menu") } },
-              state = rememberTooltipState(),
-            ) {
-              ToggleFloatingActionButton(
-                modifier = Modifier
-                  .animateFloatingActionButton(
-                    visible = !selectionManager.isInSelectionMode && isFabVisible.value,
-                    alignment = Alignment.BottomEnd,
-                  ),
-                checked = isFabExpanded.value,
-                onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-              ) {
-                val imageVector by remember {
-                  derivedStateOf {
-                    if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.PlayArrow
-                  }
-                }
-                Icon(
-                  painter = rememberVectorPainter(imageVector),
-                  contentDescription = null,
-                  modifier = Modifier.animateIcon({ checkedProgress }),
-                )
+          onToggle = { isFabExpanded.value = !isFabExpanded.value },
+          onOpenFile = {
+            isFabExpanded.value = false
+            filePicker.launch(arrayOf("video/*"))
+          },
+          onPlayRecent = {
+            isFabExpanded.value = false
+            coroutineScope.launch {
+              val recentlyPlayedVideos = io.tauhid.player.utils.history.RecentlyPlayedOps.getRecentlyPlayed(limit = 1)
+              val lastPlayed = recentlyPlayedVideos.firstOrNull()
+              if (lastPlayed != null) {
+                MediaUtils.playFile(lastPlayed.filePath, context, "recently_played_button")
               }
             }
           },
-        ) {
-          FloatingActionButtonMenuItem(
-            onClick = {
-              isFabExpanded.value = false
-              filePicker.launch(arrayOf("video/*"))
-            },
-            icon = { Icon(Icons.Filled.FileOpen, contentDescription = null) },
-            text = { Text(text = "Open File") },
-          )
-
-          FloatingActionButtonMenuItem(
-            onClick = {
-              isFabExpanded.value = false
-              coroutineScope.launch {
-                val recentlyPlayedVideos = io.tauhid.player.utils.history.RecentlyPlayedOps.getRecentlyPlayed(limit = 1)
-                val lastPlayed = recentlyPlayedVideos.firstOrNull()
-                if (lastPlayed != null) {
-                  MediaUtils.playFile(lastPlayed.filePath, context, "recently_played_button")
-                }
-              }
-            },
-            icon = { Icon(Icons.Filled.History, contentDescription = null) },
-            text = { Text(text = "Recently Played") },
-          )
-
-        }
+          navigationBarHeight = navigationBarHeight,
+        )
       },
-    ) { padding ->
+    ) { topBarPadding ->
       when {
         !enableRecentlyPlayed -> {
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .padding(padding),
+              .padding(top = topBarPadding),
             contentAlignment = Alignment.Center,
           ) {
             EmptyState(
@@ -291,7 +250,7 @@ object RecentlyPlayedScreen : Screen {
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .padding(padding),
+              .padding(top = topBarPadding),
             contentAlignment = Alignment.Center,
           ) {
             CircularProgressIndicator(
@@ -305,7 +264,7 @@ object RecentlyPlayedScreen : Screen {
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .padding(padding),
+              .padding(top = topBarPadding),
             contentAlignment = Alignment.Center,
           ) {
             EmptyState(
@@ -330,7 +289,7 @@ object RecentlyPlayedScreen : Screen {
               // Navigate to playlist detail screen
               backStack.add(PlaylistDetailScreen(playlistItem.playlist.id))
             },
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.fillMaxSize(),
             isInSelectionMode = selectionManager.isInSelectionMode,
             listState = listState,
             gridState = gridState,
@@ -477,18 +436,20 @@ private fun RecentItemsContent(
     label = "scrollbarAlpha",
   )
 
+  val topBarPadding = LocalLiquidTopBarHeight.current
+  val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
+  val bottomContentPadding = maxOf(navigationBarHeight, if (isInSelectionMode) 88.dp else 16.dp)
+
   PullRefreshBox(
     isRefreshing = isRefreshing,
     onRefresh = { },
     listState = listState,
+    indicatorTopPadding = topBarPadding,
     modifier = modifier.fillMaxSize(),
   ) {
     if (isGridMode) {
-      val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
       Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(bottom = navigationBarHeight)
+        modifier = Modifier.fillMaxSize()
       ) {
         LazyVerticalGridScrollbar(
           state = gridState,
@@ -504,7 +465,8 @@ private fun RecentItemsContent(
             contentPadding = PaddingValues(
               start = 8.dp,
               end = 8.dp,
-              bottom = if (isInSelectionMode) 88.dp else 16.dp
+              top = topBarPadding + 4.dp,
+              bottom = bottomContentPadding,
             ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -597,11 +559,8 @@ private fun RecentItemsContent(
         }
       }
     } else {
-      val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
       Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(bottom = navigationBarHeight)
+        modifier = Modifier.fillMaxSize()
       ) {
         LazyColumnScrollbar(
           state = listState,
@@ -616,7 +575,8 @@ private fun RecentItemsContent(
             contentPadding = PaddingValues(
               start = 8.dp,
               end = 8.dp,
-              bottom = if (isInSelectionMode) 88.dp else 16.dp
+              top = topBarPadding + 4.dp,
+              bottom = bottomContentPadding,
             ),
           ) {
             items(

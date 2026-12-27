@@ -3,6 +3,7 @@ package io.tauhid.player.ui.player.controls.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,6 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
+import io.tauhid.player.ui.glass.GlassMotion
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -55,12 +60,21 @@ fun SlideToUnlock(
   val offsetX = remember { Animatable(0f) }
   var isDragging by remember { mutableStateOf(false) }
   
+  val glassBorder = playerLiquidGlassBorder()
+
   Box(
     modifier = modifier
       .width(200.dp)
       .height(64.dp)
-      .clip(RoundedCornerShape(32.dp))
-      .background(Color.Black.copy(alpha = 0.6f))
+      .clip(LiquidCapsuleShape)
+      .background(playerLiquidGlassColor(alpha = 0.38f), LiquidCapsuleShape)
+      .then(
+        if (glassBorder != null) {
+          Modifier.border(glassBorder, LiquidCapsuleShape)
+        } else {
+          Modifier
+        },
+      )
       .padding(4.dp)
       .onSizeChanged { size ->
         containerWidthPx = size.width.toFloat()
@@ -115,7 +129,7 @@ fun SlideToUnlock(
                 coroutineScope.launch {
                   offsetX.animateTo(
                     targetValue = 0f,
-                    animationSpec = tween(durationMillis = 300),
+                    animationSpec = GlassMotion.unfold(),
                   )
                 }
               }

@@ -1,30 +1,29 @@
 package io.tauhid.player.ui.preferences
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
 import io.tauhid.player.preferences.PlayerPreferences
 import io.tauhid.player.preferences.preference.collectAsState
 import io.tauhid.player.presentation.Screen
+import io.tauhid.player.ui.browser.components.BrowserTopBar
 import io.tauhid.player.ui.player.PlayerOrientation
 import io.tauhid.player.ui.player.controls.components.sheets.toFixed
+import io.tauhid.player.ui.theme.LiquidScreenLayout
 import io.tauhid.player.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.ListPreference
@@ -42,35 +41,26 @@ object PlayerPreferencesScreen : Screen {
     val backstack = LocalBackStack.current
     val context = LocalContext.current
     val preferences = koinInject<PlayerPreferences>()
-    Scaffold(
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LiquidScreenLayout(
       topBar = {
-        TopAppBar(
-          title = { 
-            Text(
-              text = stringResource(id = R.string.pref_player),
-              style = MaterialTheme.typography.headlineSmall,
-              fontWeight = FontWeight.ExtraBold,
-              color = MaterialTheme.colorScheme.primary,
-            ) 
-          },
-          navigationIcon = {
-            IconButton(onClick = backstack::removeLastOrNull) {
-              Icon(
-                Icons.AutoMirrored.Outlined.ArrowBack, 
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-              )
-            }
-          },
+        BrowserTopBar(
+          title = stringResource(id = R.string.pref_player),
+          isInSelectionMode = false,
+          selectedCount = 0,
+          totalCount = 0,
+          onCancelSelection = {},
+          onBackClick = backstack::removeLastOrNull,
         )
       },
-    ) { padding ->
+    ) { topBarPadding ->
       ProvidePreferenceLocals {
         LazyColumn(
-          modifier =
-            Modifier
-              .fillMaxSize()
-              .padding(padding),
+          modifier = Modifier.fillMaxSize(),
+          contentPadding = PaddingValues(
+            top = topBarPadding + 4.dp,
+            bottom = navBottomInset + 16.dp,
+          ),
         ) {
           // General Section
           item {

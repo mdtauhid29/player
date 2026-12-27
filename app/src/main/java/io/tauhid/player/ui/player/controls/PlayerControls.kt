@@ -116,6 +116,10 @@ import io.tauhid.player.ui.player.controls.components.TextPlayerUpdate
 import io.tauhid.player.ui.player.controls.components.VolumeSlider
 import io.tauhid.player.ui.player.controls.components.sheets.toFixed
 import io.tauhid.player.ui.theme.controlColor
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
+import io.tauhid.player.ui.theme.playerLiquidPress
 import io.tauhid.player.ui.theme.playerRippleConfiguration
 import io.tauhid.player.ui.theme.spacing
 import `is`.xyz.mpv.MPVLib
@@ -653,9 +657,15 @@ fun PlayerControls(
                     modifier =
                       Modifier
                         .size(56.dp)
-                        .clip(CircleShape)
+                        .playerLiquidPress(
+                          shape = CircleShape,
+                          hideBackground = hideBackground,
+                          enabled = viewModel.hasPrevious(),
+                        )
                         .clickable(
                           enabled = viewModel.hasPrevious(),
+                          interactionSource = remember { MutableInteractionSource() },
+                          indication = null,
                           onClick = {
                             resetControlsTimestamp = System.currentTimeMillis()
                             if (viewModel.hasPrevious()) viewModel.playPrevious()
@@ -669,34 +679,20 @@ fun PlayerControls(
                           },
                         ),
                     shape = CircleShape,
-                    color =
-                      if (!hideBackground) {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
-                      } else {
-                        Color.Transparent
-                      },
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    color = playerLiquidGlassColor(hideBackground),
+                    contentColor = playerHudContentColor(),
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp,
-                    border =
-                      if (!hideBackground) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                      } else {
-                        null
-                      },
+                    border = playerLiquidGlassBorder(hideBackground),
                   ) {
                     Icon(
                       imageVector = Icons.Default.SkipPrevious,
                       contentDescription = "Previous",
                       tint =
                         if (viewModel.hasPrevious()) {
-                          if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface
+                          playerHudContentColor()
                         } else {
-                          if (hideBackground) {
-                            controlColor.copy(alpha = 0.38f)
-                          } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                          }
+                          playerHudContentColor().copy(alpha = 0.38f)
                         },
                       modifier = Modifier
                         .fillMaxSize()
@@ -708,8 +704,8 @@ fun PlayerControls(
                     modifier =
                       Modifier
                         .size(64.dp)
-                        .clip(CircleShape)
-                        .clickable(interaction, ripple(), onClick = {
+                        .playerLiquidPress(shape = CircleShape, hideBackground = hideBackground)
+                        .clickable(interaction, null, onClick = {
                           resetControlsTimestamp = System.currentTimeMillis()
                           viewModel.pauseUnpause()
                         })
@@ -721,21 +717,11 @@ fun PlayerControls(
                           },
                         ),
                     shape = CircleShape,
-                    color =
-                      if (!hideBackground) {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
-                      } else {
-                        Color.Transparent
-                      },
-                    contentColor = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+                    color = playerLiquidGlassColor(hideBackground),
+                    contentColor = playerHudContentColor(),
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp,
-                    border =
-                      if (!hideBackground) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                      } else {
-                        null
-                      },
+                    border = playerLiquidGlassBorder(hideBackground),
                   ) {
                     Image(
                       painter = rememberAnimatedVectorPainter(icon, paused == false),
@@ -751,9 +737,15 @@ fun PlayerControls(
                     modifier =
                       Modifier
                         .size(56.dp)
-                        .clip(CircleShape)
+                        .playerLiquidPress(
+                          shape = CircleShape,
+                          hideBackground = hideBackground,
+                          enabled = viewModel.hasNext(),
+                        )
                         .clickable(
                           enabled = viewModel.hasNext(),
+                          interactionSource = remember { MutableInteractionSource() },
+                          indication = null,
                           onClick = {
                             resetControlsTimestamp = System.currentTimeMillis()
                             if (viewModel.hasNext()) viewModel.playNext()
@@ -767,34 +759,20 @@ fun PlayerControls(
                           },
                         ),
                     shape = CircleShape,
-                    color =
-                      if (!hideBackground) {
-                        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
-                      } else {
-                        Color.Transparent
-                      },
-                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    color = playerLiquidGlassColor(hideBackground),
+                    contentColor = playerHudContentColor(),
                     tonalElevation = 0.dp,
                     shadowElevation = 0.dp,
-                    border =
-                      if (!hideBackground) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                      } else {
-                        null
-                      },
+                    border = playerLiquidGlassBorder(hideBackground),
                   ) {
                     Icon(
                       imageVector = Icons.Default.SkipNext,
                       contentDescription = "Next",
                       tint =
                         if (viewModel.hasNext()) {
-                          if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface
+                          playerHudContentColor()
                         } else {
-                          if (hideBackground) {
-                            controlColor.copy(alpha = 0.38f)
-                          } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                          }
+                          playerHudContentColor().copy(alpha = 0.38f)
                         },
                       modifier = Modifier
                         .fillMaxSize()
@@ -807,8 +785,8 @@ fun PlayerControls(
                   modifier =
                     Modifier
                       .size(64.dp)
-                      .clip(CircleShape)
-                      .clickable(interaction, ripple(), onClick = {
+                      .playerLiquidPress(shape = CircleShape, hideBackground = hideBackground)
+                      .clickable(interaction, null, onClick = {
                         resetControlsTimestamp = System.currentTimeMillis()
                         viewModel.pauseUnpause()
                       })
@@ -820,21 +798,11 @@ fun PlayerControls(
                         },
                       ),
                   shape = CircleShape,
-                  color =
-                    if (!hideBackground) {
-                      MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
-                    } else {
-                      Color.Transparent
-                    },
-                  contentColor = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+                  color = playerLiquidGlassColor(hideBackground),
+                  contentColor = playerHudContentColor(),
                   tonalElevation = 0.dp,
                   shadowElevation = 0.dp,
-                  border =
-                    if (!hideBackground) {
-                      BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    } else {
-                      null
-                    },
+                  border = playerLiquidGlassBorder(hideBackground),
                 ) {
                   Image(
                     painter = rememberAnimatedVectorPainter(icon, paused == false),

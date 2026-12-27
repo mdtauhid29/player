@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,8 +68,13 @@ import io.tauhid.player.presentation.components.pullrefresh.PullRefreshBox
 import io.tauhid.player.ui.browser.cards.M3UVideoCard
 import io.tauhid.player.ui.browser.cards.VideoCard
 import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.browser.components.LiquidBrowserSearchBar
 import io.tauhid.player.ui.browser.selection.rememberSelectionManager
 import io.tauhid.player.ui.player.PlayerActivity
+import io.tauhid.player.ui.glass.AuroraMoods
+import io.tauhid.player.ui.glass.LocalAuroraMoodState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.LocalLiquidTopBarHeight
 import io.tauhid.player.ui.utils.LocalBackStack
 import io.tauhid.player.utils.media.MediaInfoOps
 import io.tauhid.player.utils.media.MediaUtils
@@ -178,51 +186,24 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
       }
     }
 
-    Scaffold(
+    val auroraMoodState = LocalAuroraMoodState.current
+    LaunchedEffect(Unit) {
+      auroraMoodState?.mood = AuroraMoods.Details
+    }
+
+    LiquidScreenLayout(
       topBar = {
         if (isSearching) {
-          // Search mode - show search bar
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = { Text("Search videos...") },
-                leadingIcon = {
-                  Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                  )
-                },
-                trailingIcon = {
-                  IconButton(
-                    onClick = {
-                      isSearching = false
-                      searchQuery = ""
-                    },
-                  ) {
-                    Icon(
-                      imageVector = Icons.Filled.Close,
-                      contentDescription = "Cancel",
-                    )
-                  }
-                },
-                modifier = Modifier.focusRequester(focusRequester),
-              )
+          LiquidBrowserSearchBar(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            placeholder = "Search videos...",
+            onClose = {
+              isSearching = false
+              searchQuery = ""
             },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {
-            // Empty content for SearchBar
-          }
+            focusRequester = focusRequester,
+          )
         } else {
           BrowserTopBar(
             title = playlist?.name ?: "Playlist",
@@ -367,14 +348,13 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
           )
         }
       },
-      floatingActionButton = { },
-    ) { padding ->
+    ) { topBarPadding ->
       // Show "no results" message when searching with no results
       if (isSearching && filteredVideoItems.isEmpty() && searchQuery.isNotBlank()) {
         Box(
           modifier = Modifier
             .fillMaxSize()
-            .padding(padding),
+            .padding(top = topBarPadding),
           contentAlignment = Alignment.Center,
         ) {
           Column(
@@ -407,7 +387,8 @@ data class PlaylistDetailScreen(val playlistId: Int) : Screen {
           isRefreshing = isRefreshing,
           enabled = pullToRefreshEnabled,
           listState = listState,
-          modifier = Modifier.fillMaxSize().padding(padding),
+          indicatorTopPadding = topBarPadding,
+          modifier = Modifier.fillMaxSize(),
           onRefresh = {
             viewModel.refreshNow()
           },
@@ -538,6 +519,8 @@ private fun PlaylistVideoListContent(
     }
 
     else -> {
+      val topBarPadding = LocalLiquidTopBarHeight.current
+      val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
       // Only show scrollbar if list has more than 20 items
       val hasEnoughItems = videoItems.size > 20
 
@@ -566,7 +549,12 @@ private fun PlaylistVideoListContent(
         LazyColumn(
           state = listState,
           modifier = Modifier.fillMaxSize(),
-          contentPadding = PaddingValues(start = 8.dp, end = 8.dp),
+          contentPadding = PaddingValues(
+            start = 8.dp,
+            end = 8.dp,
+            top = topBarPadding + 4.dp,
+            bottom = navBottomInset + 16.dp,
+          ),
         ) {
           items(
             count = videoItems.size,

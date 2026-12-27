@@ -2,22 +2,25 @@ package io.tauhid.player.ui.browser.filesystem
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.domain.browser.PathComponent
+import io.tauhid.player.ui.glass.GlassChip
 
 @Composable
 fun BreadcrumbNavigation(
@@ -36,8 +39,8 @@ fun BreadcrumbNavigation(
     modifier =
       modifier
         .horizontalScroll(scrollState)
-        .padding(horizontal = 8.dp, vertical = 4.dp),
-    horizontalArrangement = Arrangement.Start,
+        .padding(horizontal = 12.dp, vertical = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     breadcrumbs.forEachIndexed { index, component ->
@@ -46,23 +49,21 @@ fun BreadcrumbNavigation(
           imageVector = Icons.Filled.ChevronRight,
           contentDescription = "Separator",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
-          modifier = Modifier.padding(horizontal = 4.dp),
+          modifier = Modifier.size(16.dp),
         )
       }
 
-      TextButton(
+      GlassChip(
         onClick = { onBreadcrumbClick(component) },
-        modifier = Modifier.padding(horizontal = 2.dp),
+        selected = index == breadcrumbs.lastIndex,
+        height = 34.dp,
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        label = component.name,
       ) {
         Text(
           text = component.name,
-          style = MaterialTheme.typography.bodyMedium,
-          color =
-            if (index == breadcrumbs.lastIndex) {
-              MaterialTheme.colorScheme.primary
-            } else {
-              MaterialTheme.colorScheme.onSurfaceVariant
-            },
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = if (index == breadcrumbs.lastIndex) FontWeight.SemiBold else FontWeight.Medium,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )

@@ -1,5 +1,6 @@
 package io.tauhid.player.ui.browser.cards
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,10 @@ import io.tauhid.player.domain.media.model.VideoFolder
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.BrowserPreferences
 import io.tauhid.player.preferences.preference.collectAsState
+import io.tauhid.player.ui.glass.flatGlassWash
+import io.tauhid.player.ui.glass.glassCardShape
+import io.tauhid.player.ui.glass.glassPressable
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.ListItemDefaults.verticalAlignment
 import org.koin.compose.koinInject
@@ -67,23 +72,24 @@ fun FolderCard(
   // Remove the redundant folder name from the path
   val parentPath = folder.path.substringBeforeLast("/", folder.path)
 
-  Card(
+  val cardShape = glassCardShape(22.dp)
+  val thumbShape = glassCardShape(14.dp)
+
+  Box(
     modifier = modifier
       .fillMaxWidth()
-      .combinedClickable(
+      .padding(horizontal = 4.dp, vertical = 4.dp)
+      .flatGlassWash(shape = cardShape, isSelected = isSelected)
+      .glassPressable(
         onClick = onClick,
         onLongClick = onLongClick,
       ),
-    colors = CardDefaults. cardColors(containerColor = Color. Transparent),
   ) {
     if (isGridMode) {
       // GRID LAYOUT - Vertical arrangement
       Column(
         modifier = Modifier
-          . fillMaxWidth()
-          .background(
-            if (isSelected) MaterialTheme.colorScheme.tertiary. copy(alpha = 0.3f) else Color.Transparent,
-          )
+          .fillMaxWidth()
           .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
       ) {
@@ -113,8 +119,8 @@ fun FolderCard(
           modifier = Modifier
             .width(thumbWidthDp)
             .height(thumbHeightDp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(thumbShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .combinedClickable(
               onClick = onThumbClick,
               onLongClick = onLongClick,
@@ -153,9 +159,9 @@ fun FolderCard(
               modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(6.dp)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(LiquidCapsuleShape)
                 .background(Color.Black.copy(alpha = 0.65f))
-                .padding(horizontal = 6.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
               Text(
                 text = formatDuration(folder.totalDuration),
@@ -190,9 +196,6 @@ fun FolderCard(
         modifier =
           Modifier
             .fillMaxWidth()
-            .background(
-              if (isSelected) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f) else Color.Transparent,
-            )
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
@@ -200,8 +203,8 @@ fun FolderCard(
           modifier =
             Modifier
               .size(64.dp)
-              .clip(RoundedCornerShape(12.dp))
-              .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+              .clip(thumbShape)
+              .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
               .combinedClickable(
                 onClick = onThumbClick,
                 onLongClick = onLongClick,

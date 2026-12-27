@@ -97,6 +97,8 @@ import io.tauhid.player.ui.browser.LocalNavigationBarHeight
 import io.tauhid.player.ui.browser.cards.FolderCard
 import io.tauhid.player.ui.browser.cards.VideoCard
 import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.browser.components.LiquidBrowserSearchBar
+import io.tauhid.player.ui.browser.components.LiquidQuickPlayFabMenu
 import io.tauhid.player.ui.browser.dialogs.DeleteConfirmationDialog
 import io.tauhid.player.ui.browser.dialogs.GridColumnSelector
 import io.tauhid.player.ui.browser.dialogs.SortDialog
@@ -108,6 +110,8 @@ import io.tauhid.player.ui.browser.selection.rememberSelectionManager
 import io.tauhid.player.ui.browser.states.EmptyState
 import io.tauhid.player.ui.browser.states.LoadingState
 import io.tauhid.player.ui.browser.states.PermissionDeniedState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.LocalLiquidTopBarHeight
 import io.tauhid.player.ui.utils.LocalBackStack
 import io.tauhid.player.utils.history.RecentlyPlayedOps
 import io.tauhid.player.utils.media.MediaUtils
@@ -317,50 +321,19 @@ object FolderListScreen : Screen {
       onExpandedChange = { isFabExpanded.value = it },
     )
 
-    Scaffold(
+    LiquidScreenLayout(
       topBar = {
         if (isSearching) {
-          SearchBar(
-            inputField = {
-              SearchBarDefaults.InputField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { },
-                expanded = false,
-                onExpandedChange = { },
-                placeholder = { Text("Search folders and videos...") },
-                leadingIcon = {
-                  Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search",
-                  )
-                },
-                trailingIcon = {
-                  IconButton(
-                    onClick = {
-                      isSearching = false
-                      searchQuery = ""
-                    },
-                  ) {
-                    Icon(
-                      imageVector = Icons.Filled.Close,
-                      contentDescription = "Cancel",
-                    )
-                  }
-                },
-                modifier = Modifier.focusRequester(focusRequester),
-              )
+          LiquidBrowserSearchBar(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            placeholder = "Search folders and videos...",
+            onClose = {
+              isSearching = false
+              searchQuery = ""
             },
-            expanded = false,
-            onExpandedChange = { },
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(horizontal = 16.dp),
-            shape = RoundedCornerShape(28.dp),
-            tonalElevation = 6.dp,
-          ) {
-            // Empty content for SearchBar
-          }
+            focusRequester = focusRequester,
+          )
         } else {
           BrowserTopBar(
             title = stringResource(io.tauhid.player.R.string.app_name),
@@ -433,71 +406,29 @@ object FolderListScreen : Screen {
         }
       },
       floatingActionButton = {
-        FloatingActionButtonMenu(
-          modifier = Modifier.padding(bottom = 88.dp),
+        LiquidQuickPlayFabMenu(
+          visible = !selectionManager.isInSelectionMode && isFabVisible.value && !io.tauhid.player.ui.browser.MainScreen.getPermissionDeniedState(),
           expanded = isFabExpanded.value,
-          button = {
-            TooltipBox(
-              positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
-                if (isFabExpanded.value) {
-                  TooltipAnchorPosition.Start
-                } else {
-                  TooltipAnchorPosition.Above
-                }
-              ),
-              tooltip = { PlainTooltip { Text("Toggle menu") } },
-              state = rememberTooltipState(),
-            ) {
-              ToggleFloatingActionButton(
-                modifier = Modifier.animateFloatingActionButton(
-                  visible = !selectionManager.isInSelectionMode && isFabVisible.value && !io.tauhid.player.ui.browser.MainScreen.getPermissionDeniedState(),
-                  alignment = Alignment.BottomEnd,
-                ),
-                checked = isFabExpanded.value,
-                onCheckedChange = { isFabExpanded.value = !isFabExpanded.value },
-              ) {
-                val imageVector by remember {
-                  derivedStateOf {
-                    if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.PlayArrow
-                  }
-                }
-                Icon(
-                  painter = rememberVectorPainter(imageVector),
-                  contentDescription = null,
-                  modifier = Modifier.animateIcon({ checkedProgress }),
-                )
+          onToggle = { isFabExpanded.value = !isFabExpanded.value },
+          onOpenFile = {
+            isFabExpanded.value = false
+            filePicker.launch(arrayOf("video/*"))
+          },
+          onPlayRecent = {
+            isFabExpanded.value = false
+            coroutineScope.launch {
+              val recentlyPlayedVideos = RecentlyPlayedOps.getRecentlyPlayed(limit = 1)
+              val lastPlayed = recentlyPlayedVideos.firstOrNull()
+              if (lastPlayed != null) {
+                MediaUtils.playFile(lastPlayed.filePath, context, "recently_played_button")
               }
             }
           },
-        ) {
-          FloatingActionButtonMenuItem(
-            onClick = {
-              isFabExpanded.value = false
-              filePicker.launch(arrayOf("video/*"))
-            },
-            icon = { Icon(Icons.Filled.FileOpen, contentDescription = null) },
-            text = { Text(text = "Open File") },
-          )
-
-          FloatingActionButtonMenuItem(
-            onClick = {
-              isFabExpanded.value = false
-              coroutineScope.launch {
-                val recentlyPlayedVideos = RecentlyPlayedOps.getRecentlyPlayed(limit = 1)
-                val lastPlayed = recentlyPlayedVideos.firstOrNull()
-                if (lastPlayed != null) {
-                  MediaUtils.playFile(lastPlayed.filePath, context, "recently_played_button")
-                }
-              }
-            },
-            icon = { Icon(Icons.Filled.History, contentDescription = null) },
-            text = { Text(text = "Recently Played") },
-          )
-
-        }
+          navigationBarHeight = navigationBarHeight,
+        )
       },
-    ) { padding ->
-      Box(modifier = Modifier.padding(padding)) {
+    ) { topBarPadding ->
+      Box(modifier = Modifier.fillMaxSize()) {
         when (permissionState.status) {
           PermissionStatus.Granted -> {
             if (isSearching) {
@@ -506,7 +437,7 @@ object FolderListScreen : Screen {
                 if (isSearchLoading) {
                   // Loading state
                   Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(top = topBarPadding),
                     contentAlignment = Alignment.Center,
                   ) {
                     CircularProgressIndicator()
@@ -517,7 +448,7 @@ object FolderListScreen : Screen {
                     icon = Icons.Filled.Search,
                     title = "No results found",
                     message = "No folders or videos match your search query",
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(top = topBarPadding),
                   )
                 } else {
                   // Show search results
@@ -570,7 +501,7 @@ object FolderListScreen : Screen {
           is PermissionStatus.Denied -> {
             PermissionDeniedState(
               onRequestPermission = { permissionState.launchPermissionRequest() },
-              modifier = Modifier,
+              modifier = Modifier.padding(top = topBarPadding),
             )
           }
         }
@@ -641,15 +572,18 @@ private fun FolderListContent(
     label = "scrollbarAlpha",
   )
 
+  val topBarPadding = LocalLiquidTopBarHeight.current
+
   PullRefreshBox(
     isRefreshing = isRefreshing,
     onRefresh = onRefresh,
     listState = listState,
+    indicatorTopPadding = topBarPadding,
     modifier = Modifier.fillMaxSize(),
   ) {
     if (showLoading || showEmpty) {
       Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(top = topBarPadding),
         contentAlignment = Alignment.Center,
       ) {
         if (showLoading) {
@@ -724,6 +658,7 @@ private fun GridContent(
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
 ) {
+  val topBarPadding = LocalLiquidTopBarHeight.current
   Box(modifier = Modifier.fillMaxSize()) {
     LazyVerticalGrid(
       columns = GridCells.Fixed(folderGridColumns),
@@ -732,6 +667,7 @@ private fun GridContent(
       contentPadding = PaddingValues(
         start = 8.dp,
         end = 8.dp,
+        top = topBarPadding + 4.dp,
         bottom = navigationBarHeight
       ),
       horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -765,11 +701,11 @@ private fun GridContent(
       }
     }
 
-    // Scrollbar with bottom padding
+    // Scrollbar with top and bottom padding
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .padding(bottom = navigationBarHeight)
+        .padding(top = topBarPadding, bottom = navigationBarHeight)
     ) {
       LazyVerticalGridScrollbar(
         state = gridState,
@@ -797,6 +733,7 @@ private fun ListContent(
   onFolderClick: (VideoFolder) -> Unit,
   onFolderLongClick: (VideoFolder) -> Unit,
 ) {
+  val topBarPadding = LocalLiquidTopBarHeight.current
   Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
       state = listState,
@@ -804,6 +741,7 @@ private fun ListContent(
       contentPadding = PaddingValues(
         start = 8.dp,
         end = 8.dp,
+        top = topBarPadding + 4.dp,
         bottom = navigationBarHeight
       ),
     ) {
@@ -834,11 +772,11 @@ private fun ListContent(
       }
     }
 
-    // Scrollbar with bottom padding
+    // Scrollbar with top and bottom padding
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .padding(bottom = navigationBarHeight)
+        .padding(top = topBarPadding, bottom = navigationBarHeight)
     ) {
       LazyColumnScrollbar(
         state = listState,
@@ -1034,7 +972,8 @@ private fun SearchResultsContent(
   val videos = searchResults.filterIsInstance<FileSystemItem.VideoFile>().map { it.video }
   
   val isGridMode = mediaLayoutMode == io.tauhid.player.preferences.MediaLayoutMode.GRID
-  
+  val topBarPadding = LocalLiquidTopBarHeight.current
+
   Box(modifier = Modifier.fillMaxSize()) {
     if (isGridMode) {
       LazyVerticalGrid(
@@ -1043,7 +982,7 @@ private fun SearchResultsContent(
         contentPadding = PaddingValues(
           start = 8.dp,
           end = 8.dp,
-          top = 8.dp,
+          top = topBarPadding + 8.dp,
           bottom = navigationBarHeight + 8.dp
         ),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1081,7 +1020,7 @@ private fun SearchResultsContent(
         contentPadding = PaddingValues(
           start = 8.dp,
           end = 8.dp,
-          top = 8.dp,
+          top = topBarPadding + 8.dp,
           bottom = navigationBarHeight + 8.dp
         ),
       ) {

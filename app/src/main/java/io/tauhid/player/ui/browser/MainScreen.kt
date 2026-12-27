@@ -3,7 +3,6 @@ package io.tauhid.player.ui.browser
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,34 +12,42 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.presentation.Screen
 import io.tauhid.player.ui.browser.folderlist.FolderListScreen
 import io.tauhid.player.ui.browser.playlist.PlaylistScreen
 import io.tauhid.player.ui.browser.recentlyplayed.RecentlyPlayedScreen
-import androidx.compose.runtime.collectAsState
+import io.tauhid.player.ui.glass.AuroraMoods
+import io.tauhid.player.ui.glass.Fluid
+import io.tauhid.player.ui.glass.GlassLayer
+import io.tauhid.player.ui.glass.GlassTabItem
+import io.tauhid.player.ui.glass.GlassTabs
+import io.tauhid.player.ui.glass.LocalAuroraMoodState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,10 +55,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 object MainScreen : Screen {
-  // Use a companion object to store state more persistently
   private var persistentSelectedTab: Int = 0
 
-  // Reactive shared state that can be updated by FileSystemBrowserScreen / selection handlers
   private val _isInSelectionMode = MutableStateFlow(false)
   val isInSelectionMode: StateFlow<Boolean> = _isInSelectionMode.asStateFlow()
 
@@ -63,36 +68,22 @@ object MainScreen : Screen {
 
   private val _isPermissionDenied = MutableStateFlow(false)
 
-  /**
-   * Update selection state and navigation bar visibility
-   * This method should be called whenever selection changes
-   */
   fun updateSelectionState(
     isInSelectionMode: Boolean,
     isOnlyVideosSelected: Boolean,
-    selectionManager: Any?
+    selectionManager: Any?,
   ) {
     _isInSelectionMode.value = isInSelectionMode
     _sharedVideoSelectionManager.value = selectionManager
-    // Only hide navigation bar when videos are selected AND in selection mode
     _shouldHideNavigationBar.value = isInSelectionMode && isOnlyVideosSelected
   }
 
-  /**
-   * Update permission state to control FAB visibility
-   */
   fun updatePermissionState(isDenied: Boolean) {
     _isPermissionDenied.value = isDenied
   }
 
-  /**
-   * Get current permission denied state
-   */
   fun getPermissionDeniedState(): Boolean = _isPermissionDenied.value
 
-  /**
-   * Update bottom navigation bar visibility based on floating bottom bar state
-   */
   fun updateBottomBarVisibility(shouldShow: Boolean) {
     _shouldHideNavigationBar.value = !shouldShow
   }
@@ -105,130 +96,64 @@ object MainScreen : Screen {
     }
 
     val density = LocalDensity.current
-
     val hideNavigationBar by _shouldHideNavigationBar.collectAsState()
+    val auroraMoodState = LocalAuroraMoodState.current
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val fabBottomPadding = navBottomInset + 84.dp
 
-    // Update persistent state whenever tab changes
     LaunchedEffect(selectedTab) {
       persistentSelectedTab = selectedTab
+      auroraMoodState?.mood = when (selectedTab) {
+        0 -> AuroraMoods.Home
+        1 -> AuroraMoods.Recents
+        else -> AuroraMoods.Playlists
+      }
     }
 
-    // Scaffold with bottom navigation bar
-    Scaffold(
-      modifier = Modifier.fillMaxSize(),
-      bottomBar = {
-        // Animated bottom navigation bar with slide animations
-        AnimatedVisibility(
-          visible = !hideNavigationBar,
-          enter = slideInVertically(
-            animationSpec = tween(durationMillis = 300),
-            initialOffsetY = { fullHeight -> fullHeight }
-          ),
-          exit = slideOutVertically(
-            animationSpec = tween(durationMillis = 300),
-            targetOffsetY = { fullHeight -> fullHeight }
-          )
-        ) {
-          NavigationBar(
-            modifier = Modifier
-              .clip(
-                RoundedCornerShape(
-                  topStart = 28.dp,
-                  topEnd = 28.dp,
-                  bottomStart = 0.dp,
-                  bottomEnd = 0.dp
-                )
-              )
-          ) {
-            NavigationBarItem(
-              icon = { Icon(Icons.Filled.Home, contentDescription = "Home") },
-              label = { Text("Home") },
-              selected = selectedTab == 0,
-              onClick = { selectedTab = 0 }
-            )
-            NavigationBarItem(
-              icon = { Icon(Icons.Filled.History, contentDescription = "Recents") },
-              label = { Text("Recents") },
-              selected = selectedTab == 1,
-              onClick = { selectedTab = 1 }
-            )
-            NavigationBarItem(
-              icon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = "Playlists") },
-              label = { Text("Playlists") },
-              selected = selectedTab == 2,
-              onClick = { selectedTab = 2 }
-            )
-          }
-        }
-      }
-    ) { paddingValues ->
-      Box(modifier = Modifier.fillMaxSize()) {
-        // Always use 80dp bottom padding regardless of navigation bar visibility
-        val fabBottomPadding = 80.dp
+    val primary = MaterialTheme.colorScheme.primary
+    val secondary = MaterialTheme.colorScheme.secondary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val tabs = remember(primary, secondary, tertiary) {
+      listOf(
+        GlassTabItem("Home", Icons.Filled.Home, primary),
+        GlassTabItem("Recents", Icons.Filled.History, tertiary),
+        GlassTabItem("Playlists", Icons.AutoMirrored.Filled.PlaylistPlay, secondary),
+      )
+    }
 
+    GlassLayer(
+      modifier = Modifier.fillMaxSize(),
+      content = {
         AnimatedContent(
           targetState = selectedTab,
           transitionSpec = {
-            // Material 3 Expressive slide-in-fade animation (like Google Phone app)
-            val slideDistance = with(density) { 48.dp.roundToPx() }
-            val animationDuration = 250
-            
+            val slideDistance = with(density) { 40.dp.roundToPx() }
             if (targetState > initialState) {
-              // Moving forward: slide in from right with fade
               (slideInHorizontally(
-                animationSpec = tween(
-                  durationMillis = animationDuration,
-                  easing = FastOutSlowInEasing
-                ),
-                initialOffsetX = { slideDistance }
-              ) + fadeIn(
-                animationSpec = tween(
-                  durationMillis = animationDuration,
-                  easing = FastOutSlowInEasing
-                )
-              )) togetherWith (slideOutHorizontally(
-                animationSpec = tween(
-                  durationMillis = animationDuration,
-                  easing = FastOutSlowInEasing
-                ),
-                targetOffsetX = { -slideDistance }
-              ) + fadeOut(
-                animationSpec = tween(
-                  durationMillis = animationDuration / 2,
-                  easing = FastOutSlowInEasing
-                )
-              ))
+                animationSpec = tween(durationMillis = 240, easing = Fluid.Ease),
+                initialOffsetX = { slideDistance },
+              ) + fadeIn(animationSpec = Fluid.fade())) togetherWith (
+                slideOutHorizontally(
+                  animationSpec = tween(durationMillis = 240, easing = Fluid.Ease),
+                  targetOffsetX = { -slideDistance },
+                ) + fadeOut(animationSpec = tween(durationMillis = 120, easing = Fluid.Soft))
+              )
             } else {
-              // Moving backward: slide in from left with fade
               (slideInHorizontally(
-                animationSpec = tween(
-                  durationMillis = animationDuration,
-                  easing = FastOutSlowInEasing
-                ),
-                initialOffsetX = { -slideDistance }
-              ) + fadeIn(
-                animationSpec = tween(
-                  durationMillis = animationDuration,
-                  easing = FastOutSlowInEasing
-                )
-              )) togetherWith (slideOutHorizontally(
-                animationSpec = tween(
-                  durationMillis = animationDuration,
-                  easing = FastOutSlowInEasing
-                ),
-                targetOffsetX = { slideDistance }
-              ) + fadeOut(
-                animationSpec = tween(
-                  durationMillis = animationDuration / 2,
-                  easing = FastOutSlowInEasing
-                )
-              ))
+                animationSpec = tween(durationMillis = 240, easing = Fluid.Ease),
+                initialOffsetX = { -slideDistance },
+              ) + fadeIn(animationSpec = Fluid.fade())) togetherWith (
+                slideOutHorizontally(
+                  animationSpec = tween(durationMillis = 240, easing = Fluid.Ease),
+                  targetOffsetX = { slideDistance },
+                ) + fadeOut(animationSpec = tween(durationMillis = 120, easing = Fluid.Soft))
+              )
             }
           },
-          label = "tab_animation"
+          label = "tab_animation",
         ) { targetTab ->
           CompositionLocalProvider(
-            LocalNavigationBarHeight provides fabBottomPadding
+            LocalNavigationBarHeight provides fabBottomPadding,
           ) {
             when (targetTab) {
               0 -> FolderListScreen.Content()
@@ -237,10 +162,34 @@ object MainScreen : Screen {
             }
           }
         }
-      }
-    }
+      },
+      above = {
+        AnimatedVisibility(
+          visible = !hideNavigationBar,
+          modifier = Modifier.align(Alignment.BottomCenter),
+          enter = slideInVertically(
+            animationSpec = Fluid.rise(),
+            initialOffsetY = { fullHeight -> fullHeight },
+          ) + fadeIn(animationSpec = Fluid.fade()),
+          exit = slideOutVertically(
+            animationSpec = Fluid.dismiss(),
+            targetOffsetY = { fullHeight -> fullHeight },
+          ) + fadeOut(animationSpec = Fluid.fade()),
+        ) {
+          GlassTabs(
+            tabs = tabs,
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it },
+            modifier = Modifier
+              .windowInsetsPadding(WindowInsets.navigationBars)
+              .padding(horizontal = 24.dp, vertical = 12.dp)
+              .widthIn(max = 360.dp)
+              .fillMaxWidth(),
+          )
+        }
+      },
+    )
   }
 }
 
-// CompositionLocal for navigation bar height
 val LocalNavigationBarHeight = compositionLocalOf { 0.dp }

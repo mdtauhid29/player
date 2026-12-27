@@ -54,9 +54,14 @@ import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.FoldersPreferences
 import io.tauhid.player.preferences.preference.collectAsState
 import io.tauhid.player.presentation.Screen
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import io.tauhid.player.ui.browser.components.BrowserTopBar
 import io.tauhid.player.ui.browser.selection.SelectionState
 import io.tauhid.player.ui.browser.states.EmptyState
+import io.tauhid.player.ui.glass.BarGlyphButton
+import io.tauhid.player.ui.theme.LiquidScreenLayout
 import io.tauhid.player.ui.utils.LocalBackStack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -81,8 +86,9 @@ object FoldersPreferencesScreen : Screen {
     var showClearAllDialog by remember { mutableStateOf(false) }
 
     val blacklistedFoldersList = remember(blacklistedFolders) { blacklistedFolders.toList() }
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Scaffold(
+    LiquidScreenLayout(
       topBar = {
         BrowserTopBar(
           title = stringResource(R.string.pref_folders_title),
@@ -109,15 +115,16 @@ object FoldersPreferencesScreen : Screen {
           },
           additionalActions = {
             if (!selectionState.isInSelectionMode && blacklistedFolders.isNotEmpty()) {
-              IconButton(
+              BarGlyphButton(
                 onClick = { showClearAllDialog = true },
-                modifier = Modifier.padding(horizontal = 2.dp),
+                contentDescription = stringResource(R.string.pref_folders_clear_all),
+                tint = MaterialTheme.colorScheme.error,
+                size = 38.dp,
               ) {
                 Icon(
                   Icons.Outlined.Restore,
                   contentDescription = stringResource(R.string.pref_folders_clear_all),
-                  modifier = Modifier.size(28.dp),
-                  tint = MaterialTheme.colorScheme.error,
+                  modifier = Modifier.size(20.dp),
                 )
               }
             }
@@ -125,12 +132,16 @@ object FoldersPreferencesScreen : Screen {
           useRemoveIcon = true,
         )
       },
-    ) { padding ->
+    ) { topBarPadding ->
       Column(
         modifier = Modifier
           .fillMaxSize()
-          .padding(padding)
-          .padding(16.dp),
+          .padding(
+            start = 16.dp,
+            top = topBarPadding + 8.dp,
+            end = 16.dp,
+            bottom = navBottomInset + 16.dp,
+          ),
       ) {
         if (!selectionState.isInSelectionMode) {
           Text(

@@ -59,8 +59,8 @@ fun PlayerPanels(
 
 val CARDS_MAX_WIDTH = 420.dp
 val panelCardsColors: @Composable () -> CardColors = {
-  // Higher alpha for better readability in panels (less transparent)
-  val alpha = 0.85f
+  // Frosted panel surface tuned for legibility over active video playback
+  val alpha = 0.78f
 
   CardDefaults.cardColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = alpha),

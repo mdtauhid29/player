@@ -1,5 +1,6 @@
 package io.tauhid.player.ui.browser.cards
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.preference.collectAsState
+import io.tauhid.player.ui.glass.flatGlassWash
+import io.tauhid.player.ui.glass.glassCardShape
+import io.tauhid.player.ui.glass.glassPressable
 import androidx.compose.foundation.combinedClickable
 import org.koin.compose.koinInject
 
@@ -52,28 +56,25 @@ fun M3UVideoCard(
 
   val thumbSizeDp = 64.dp
 
-  Card(
+  val cardShape = glassCardShape(22.dp)
+  val thumbShape = glassCardShape(14.dp)
+
+  Box(
     modifier =
       modifier
         .fillMaxWidth()
-        .combinedClickable(
+        .padding(horizontal = 4.dp, vertical = 4.dp)
+        .flatGlassWash(shape = cardShape, isSelected = isSelected)
+        .glassPressable(
           onClick = onClick,
           onLongClick = onLongClick,
         ),
-    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
   ) {
     Row(
       modifier =
         Modifier
           .fillMaxWidth()
-          .background(
-            if (isSelected) {
-              MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
-            } else {
-              Color.Transparent
-            },
-          )
-          .padding(16.dp),
+          .padding(14.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
       // Square placeholder with streaming icon
@@ -81,8 +82,8 @@ fun M3UVideoCard(
         modifier =
           Modifier
             .size(thumbSizeDp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(thumbShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .combinedClickable(
               onClick = onClick,
               onLongClick = onLongClick,

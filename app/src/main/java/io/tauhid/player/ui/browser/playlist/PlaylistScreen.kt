@@ -69,10 +69,14 @@ import io.tauhid.player.presentation.Screen
 import io.tauhid.player.presentation.components.pullrefresh.PullRefreshBox
 import io.tauhid.player.ui.browser.cards.PlaylistCard
 import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.browser.components.LiquidBrowserSearchBar
+import io.tauhid.player.ui.browser.components.LiquidGlassExtendedFab
 import io.tauhid.player.ui.browser.dialogs.DeleteConfirmationDialog
 import io.tauhid.player.ui.browser.selection.rememberSelectionManager
 import io.tauhid.player.ui.browser.sheets.PlaylistActionSheet
 import io.tauhid.player.ui.browser.states.EmptyState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.LocalLiquidTopBarHeight
 import io.tauhid.player.ui.utils.LocalBackStack
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -172,51 +176,21 @@ object PlaylistScreen : Screen {
       onExpandedChange = {},
     )
 
-    Scaffold(
+    val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
+
+    LiquidScreenLayout(
         topBar = {
           if (isSearching) {
-            // Search mode - show search bar
-            SearchBar(
-              inputField = {
-                SearchBarDefaults.InputField(
-                  query = searchQuery,
-                  onQueryChange = { searchQuery = it },
-                  onSearch = { },
-                  expanded = false,
-                  onExpandedChange = { },
-                  placeholder = { Text("Search playlists...") },
-                  leadingIcon = {
-                    Icon(
-                      imageVector = Icons.Filled.Search,
-                      contentDescription = "Search",
-                    )
-                  },
-                  trailingIcon = {
-                    IconButton(
-                      onClick = {
-                        isSearching = false
-                        searchQuery = ""
-                      },
-                    ) {
-                      Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Cancel",
-                      )
-                    }
-                  },
-                  modifier = Modifier.focusRequester(focusRequester),
-                )
+            LiquidBrowserSearchBar(
+              query = searchQuery,
+              onQueryChange = { searchQuery = it },
+              placeholder = "Search playlists...",
+              onClose = {
+                isSearching = false
+                searchQuery = ""
               },
-              expanded = false,
-              onExpandedChange = { },
-              modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-              shape = RoundedCornerShape(28.dp),
-              tonalElevation = 6.dp,
-            ) {
-              // Empty content for SearchBar
-            }
+              focusRequester = focusRequester,
+            )
           } else {
             BrowserTopBar(
               title = "Playlists",
@@ -241,23 +215,21 @@ object PlaylistScreen : Screen {
           }
         },
         floatingActionButton = {
-          val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
-          if (!selectionManager.isInSelectionMode && isFabVisible.value) {
-            ExtendedFloatingActionButton(
-              onClick = { showPlaylistActionSheet = true },
-              icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-              text = { Text("Create Playlist") },
-              modifier = Modifier.padding(bottom = navigationBarHeight)
-            )
-          }
+          LiquidGlassExtendedFab(
+            icon = Icons.Filled.Add,
+            label = "Create Playlist",
+            onClick = { showPlaylistActionSheet = true },
+            navigationBarHeight = navigationBarHeight,
+            visible = !selectionManager.isInSelectionMode && isFabVisible.value,
+          )
         }
-      ) { paddingValues ->
+      ) { topBarPadding ->
         if (isSearching && filteredPlaylists.isEmpty() && searchQuery.isNotBlank()) {
           // Show "no results" for search
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .padding(paddingValues),
+              .padding(top = topBarPadding),
             contentAlignment = Alignment.Center,
           ) {
             EmptyState(
@@ -270,7 +242,7 @@ object PlaylistScreen : Screen {
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .padding(paddingValues),
+              .padding(top = topBarPadding),
             contentAlignment = Alignment.Center,
           ) {
             Column(
@@ -302,7 +274,7 @@ object PlaylistScreen : Screen {
             onPlaylistLongClick = { playlistWithCount ->
               selectionManager.toggle(playlistWithCount)
             },
-            modifier = Modifier.padding(paddingValues),
+            modifier = Modifier.fillMaxSize(),
             isInSelectionMode = selectionManager.isInSelectionMode,
           )
         }
@@ -421,19 +393,20 @@ object PlaylistScreen : Screen {
       label = "scrollbarAlpha",
     )
 
+    val topBarPadding = LocalLiquidTopBarHeight.current
+    val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
+
     PullRefreshBox(
       isRefreshing = isRefreshing,
       onRefresh = onRefresh,
       listState = listState,
+      indicatorTopPadding = topBarPadding,
       modifier = modifier.fillMaxSize(),
     ) {
       if (isGridMode) {
         // Grid layout
-        val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
         Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .padding(bottom = navigationBarHeight)
+          modifier = Modifier.fillMaxSize()
         ) {
           LazyVerticalGridScrollbar(
             state = gridState,
@@ -449,6 +422,8 @@ object PlaylistScreen : Screen {
               contentPadding = PaddingValues(
                 start = 8.dp,
                 end = 8.dp,
+                top = topBarPadding + 4.dp,
+                bottom = navigationBarHeight,
               ),
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -473,11 +448,8 @@ object PlaylistScreen : Screen {
         }
       } else {
         // List layout
-        val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
         Box(
-          modifier = Modifier
-            .fillMaxSize()
-            .padding(bottom = navigationBarHeight)
+          modifier = Modifier.fillMaxSize()
         ) {
           LazyColumnScrollbar(
             state = listState,
@@ -492,6 +464,8 @@ object PlaylistScreen : Screen {
               contentPadding = PaddingValues(
                 start = 8.dp,
                 end = 8.dp,
+                top = topBarPadding + 4.dp,
+                bottom = navigationBarHeight,
               ),
               verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {

@@ -48,6 +48,8 @@ import androidx.core.view.drawToBitmap
 import io.tauhid.player.R
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.preference.collectAsState
+import io.tauhid.player.ui.glass.GlassRuntimeSettings
+import io.tauhid.player.ui.glass.LocalAmoledMode
 import org.koin.compose.koinInject
 import kotlin.math.hypot
 
@@ -212,8 +214,17 @@ fun PlayerTheme(content: @Composable () -> Unit) {
     val darkMode by preferences.darkMode.collectAsState()
     val amoledMode by preferences.amoledMode.collectAsState()
     val appTheme by preferences.appTheme.collectAsState()
+    val glassPreset by preferences.glassPreset.collectAsState()
+    val motionPreset by preferences.motionPreset.collectAsState()
+    val auroraBackdrop by preferences.auroraBackdrop.collectAsState()
+    val reduceTransparency by preferences.reduceTransparency.collectAsState()
     val darkTheme = isSystemInDarkTheme()
     val context = LocalContext.current
+
+    GlassRuntimeSettings.style = glassPreset.config
+    GlassRuntimeSettings.motion = motionPreset.config
+    GlassRuntimeSettings.auroraEnabled = auroraBackdrop
+    GlassRuntimeSettings.reduceTransparency = reduceTransparency
 
     val useDarkTheme = when (darkMode) {
         DarkMode.Dark -> true
@@ -246,10 +257,11 @@ fun PlayerTheme(content: @Composable () -> Unit) {
         else -> appTheme.getLightColorScheme()
     }
 
-    // Provide theme transition state first, OUTSIDE MaterialTheme
+    // Provide theme transition state and AMOLED state
     CompositionLocalProvider(
         LocalSpacing provides Spacing(),
         LocalThemeTransitionState provides rememberThemeTransitionState(),
+        LocalAmoledMode provides (useDarkTheme && amoledMode),
     ) {
         ThemeTransitionContent {
             MaterialTheme(

@@ -2,23 +2,23 @@ package io.tauhid.player.ui.preferences
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
 import io.tauhid.player.preferences.AppearancePreferences
@@ -27,19 +27,24 @@ import io.tauhid.player.preferences.GesturePreferences
 import io.tauhid.player.preferences.MultiChoiceSegmentedButton
 import io.tauhid.player.preferences.preference.collectAsState
 import io.tauhid.player.presentation.Screen
+import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.glass.AuroraMoods
+import io.tauhid.player.ui.glass.GlassPreset
+import io.tauhid.player.ui.glass.LocalAuroraMoodState
+import io.tauhid.player.ui.glass.MotionPreset
 import io.tauhid.player.ui.preferences.components.ThemePicker
 import io.tauhid.player.ui.theme.DarkMode
+import io.tauhid.player.ui.theme.LiquidScreenLayout
 import io.tauhid.player.ui.utils.LocalBackStack
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
+import me.zhanghai.compose.preference.ListPreference
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
 import me.zhanghai.compose.preference.SliderPreference
 import me.zhanghai.compose.preference.SwitchPreference
 import org.koin.compose.koinInject
 import kotlin.math.roundToInt
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 
 @Serializable
 object AppearancePreferencesScreen : Screen {
@@ -54,6 +59,13 @@ object AppearancePreferencesScreen : Screen {
 
         val darkMode by preferences.darkMode.collectAsState()
         val appTheme by preferences.appTheme.collectAsState()
+        val context = LocalContext.current
+        val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val auroraMoodState = LocalAuroraMoodState.current
+
+        LaunchedEffect(Unit) {
+            auroraMoodState?.mood = AuroraMoods.Settings
+        }
 
         // Determine if we're in dark mode for theme preview
         val isDarkMode = when (darkMode) {
@@ -62,35 +74,25 @@ object AppearancePreferencesScreen : Screen {
             DarkMode.System -> systemDarkTheme
         }
 
-        Scaffold(
+        LiquidScreenLayout(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(R.string.pref_appearance_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = backstack::removeLastOrNull) {
-                            Icon(
-                                Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                            )
-                        }
-                    },
+                BrowserTopBar(
+                    title = stringResource(R.string.pref_appearance_title),
+                    isInSelectionMode = false,
+                    selectedCount = 0,
+                    totalCount = 0,
+                    onCancelSelection = {},
+                    onBackClick = backstack::removeLastOrNull,
                 )
             },
-        ) { padding ->
+        ) { topBarPadding ->
             ProvidePreferenceLocals {
                 LazyColumn(
-                    modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(padding),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = topBarPadding + 4.dp,
+                        bottom = navBottomInset + 16.dp,
+                    ),
                 ) {
                     item {
                         PreferenceSectionHeader(title = stringResource(id = R.string.pref_appearance_category_theme))
@@ -136,6 +138,76 @@ object AppearancePreferencesScreen : Screen {
                                     )
                                 },
                                 enabled = darkMode != DarkMode.Light
+                            )
+                        }
+                    }
+
+                    item {
+                        PreferenceSectionHeader(title = stringResource(id = R.string.pref_appearance_category_liquid_glass))
+                    }
+
+                    item {
+                        PreferenceCard {
+                            val glassPreset by preferences.glassPreset.collectAsState()
+                            ListPreference(
+                                value = glassPreset,
+                                onValueChange = preferences.glassPreset::set,
+                                values = GlassPreset.entries,
+                                valueToText = { AnnotatedString(context.getString(it.titleRes)) },
+                                title = { Text(text = stringResource(R.string.pref_glass_preset_title)) },
+                                summary = {
+                                    Text(
+                                        text = stringResource(glassPreset.titleRes),
+                                        color = MaterialTheme.colorScheme.outline,
+                                    )
+                                },
+                            )
+
+                            PreferenceDivider()
+
+                            val motionPreset by preferences.motionPreset.collectAsState()
+                            ListPreference(
+                                value = motionPreset,
+                                onValueChange = preferences.motionPreset::set,
+                                values = MotionPreset.entries,
+                                valueToText = { AnnotatedString(context.getString(it.titleRes)) },
+                                title = { Text(text = stringResource(R.string.pref_motion_preset_title)) },
+                                summary = {
+                                    Text(
+                                        text = stringResource(motionPreset.titleRes),
+                                        color = MaterialTheme.colorScheme.outline,
+                                    )
+                                },
+                            )
+
+                            PreferenceDivider()
+
+                            val auroraBackdrop by preferences.auroraBackdrop.collectAsState()
+                            SwitchPreference(
+                                value = auroraBackdrop,
+                                onValueChange = preferences.auroraBackdrop::set,
+                                title = { Text(text = stringResource(R.string.pref_glass_aurora_title)) },
+                                summary = {
+                                    Text(
+                                        text = stringResource(R.string.pref_glass_aurora_summary),
+                                        color = MaterialTheme.colorScheme.outline,
+                                    )
+                                },
+                            )
+
+                            PreferenceDivider()
+
+                            val reduceTransparency by preferences.reduceTransparency.collectAsState()
+                            SwitchPreference(
+                                value = reduceTransparency,
+                                onValueChange = preferences.reduceTransparency::set,
+                                title = { Text(text = stringResource(R.string.pref_glass_reduce_transparency_title)) },
+                                summary = {
+                                    Text(
+                                        text = stringResource(R.string.pref_glass_reduce_transparency_summary),
+                                        color = MaterialTheme.colorScheme.outline,
+                                    )
+                                },
                             )
                         }
                     }

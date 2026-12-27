@@ -1,16 +1,19 @@
 package io.tauhid.player.ui.preferences
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ViewQuilt
 import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Code
@@ -24,20 +27,24 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Subtitles
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
 import io.tauhid.player.presentation.Screen
+import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
+import io.tauhid.player.ui.glass.AuroraMoods
+import io.tauhid.player.ui.glass.LocalAuroraMoodState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.liquidGlassCardBorderColor
+import io.tauhid.player.ui.theme.liquidGlassCardColor
 import io.tauhid.player.ui.utils.LocalBackStack
 import kotlinx.serialization.Serializable
 import me.zhanghai.compose.preference.Preference
@@ -49,35 +56,30 @@ object PreferencesScreen : Screen {
   @Composable
   override fun Content() {
     val backstack = LocalBackStack.current
-    Scaffold(
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val auroraMoodState = LocalAuroraMoodState.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+      auroraMoodState?.mood = AuroraMoods.Settings
+    }
+    LiquidScreenLayout(
       topBar = {
-        TopAppBar(
-          title = { 
-            Text(
-              text = stringResource(R.string.pref_preferences),
-              style = MaterialTheme.typography.headlineSmall,
-              fontWeight = FontWeight.ExtraBold,
-              color = MaterialTheme.colorScheme.primary,
-            )
-          },
-          navigationIcon = {
-            IconButton(onClick = backstack::removeLastOrNull) {
-              Icon(
-                Icons.AutoMirrored.Outlined.ArrowBack, 
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-              )
-            }
-          },
+        BrowserTopBar(
+          title = stringResource(R.string.pref_preferences),
+          isInSelectionMode = false,
+          selectedCount = 0,
+          totalCount = 0,
+          onCancelSelection = {},
+          onBackClick = backstack::removeLastOrNull,
         )
       },
-    ) { padding ->
+    ) { topBarPadding ->
       ProvidePreferenceLocals {
         LazyColumn(
-          modifier =
-            Modifier
-              .fillMaxSize()
-              .padding(padding),
+          modifier = Modifier.fillMaxSize(),
+          contentPadding = PaddingValues(
+            top = topBarPadding + 4.dp,
+            bottom = navBottomInset + 16.dp,
+          ),
         ) {
           // Search bar - full width, prominent placement
           item {
@@ -85,10 +87,12 @@ object PreferencesScreen : Screen {
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
+                .clip(LiquidCapsuleShape)
                 .clickable { backstack.add(SettingsSearchScreen) },
-              shape = RoundedCornerShape(28.dp),
-              color = MaterialTheme.colorScheme.surfaceContainerHigh,
-              tonalElevation = 2.dp,
+              shape = LiquidCapsuleShape,
+              color = liquidGlassCardColor(),
+              border = BorderStroke(0.8.dp, liquidGlassCardBorderColor()),
+              tonalElevation = 0.dp,
             ) {
               Row(
                 modifier = Modifier

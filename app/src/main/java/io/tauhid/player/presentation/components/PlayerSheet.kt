@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import io.tauhid.player.ui.glass.glassRimBrush
+import io.tauhid.player.ui.glass.glassSheetShape
+import io.tauhid.player.ui.glass.isGlassDarkTheme
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -135,7 +138,8 @@ fun PlayerSheet(
         },
     contentAlignment = Alignment.BottomCenter,
   ) {
-    Surface(
+      val sheetBaseColor = surfaceColor ?: if (isGlassDarkTheme()) Color(0xFF15192B) else Color(0xFFF6F8FD)
+      Surface(
       modifier =
         Modifier
           .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
@@ -163,9 +167,10 @@ fun PlayerSheet(
             WindowInsets.systemBars
               .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
           ).imePadding(),
-      shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-      color = surfaceColor ?: MaterialTheme.colorScheme.surface,
-      tonalElevation = tonalElevation,
+      shape = glassSheetShape(28.dp),
+      color = sheetBaseColor.copy(alpha = 0.84f),
+      border = androidx.compose.foundation.BorderStroke(0.9.dp, glassRimBrush()),
+      tonalElevation = 0.dp,
       content = {
         BackHandler(
           enabled = anchoredDraggableState.targetValue == 0,

@@ -7,10 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -20,17 +24,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +43,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.PlayerButton
+import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.glass.BarGlyphButton
+import io.tauhid.player.ui.theme.LiquidScreenLayout
 import io.tauhid.player.preferences.allPlayerButtons
 import io.tauhid.player.preferences.preference.Preference
 import io.tauhid.player.presentation.Screen
@@ -181,23 +184,33 @@ data class ControlLayoutEditorScreen(
       )
     }
 
-    Scaffold(
+    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    LiquidScreenLayout(
       topBar = {
-        TopAppBar(
-          title = { Text(text = title) },
-          navigationIcon = {
-            IconButton(onClick = backstack::removeLastOrNull) {
-              Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
-            }
-          },
-          actions = {
-            IconButton(onClick = { showResetDialog = true }) {
-              Icon(Icons.Outlined.Restore, contentDescription = "Reset to default")
+        BrowserTopBar(
+          title = title,
+          isInSelectionMode = false,
+          selectedCount = 0,
+          totalCount = 0,
+          onCancelSelection = {},
+          onBackClick = backstack::removeLastOrNull,
+          additionalActions = {
+            BarGlyphButton(
+              onClick = { showResetDialog = true },
+              contentDescription = "Reset to default",
+              size = 38.dp,
+            ) {
+              Icon(
+                Icons.Outlined.Restore,
+                contentDescription = "Reset to default",
+                modifier = Modifier.size(20.dp),
+              )
             }
           },
         )
       },
-    ) { padding ->
+    ) { topBarPadding ->
       ProvidePreferenceLocals {
         val gridState = rememberLazyGridState()
         val reorderableState = rememberReorderableLazyGridState(gridState) { from, to ->
@@ -218,12 +231,15 @@ data class ControlLayoutEditorScreen(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Adaptive(minSize = 72.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = topBarPadding + 8.dp,
+                end = 16.dp,
+                bottom = navBottomInset + 16.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+            modifier = Modifier.fillMaxSize()
         ) {
             // --- 1. Header & Active Selected Zone ---
             item(span = { GridItemSpan(maxLineSpan) }) {

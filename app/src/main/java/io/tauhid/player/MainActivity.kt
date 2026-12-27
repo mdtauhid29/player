@@ -32,6 +32,12 @@ import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.preference.collectAsState
 import io.tauhid.player.presentation.Screen
 import io.tauhid.player.ui.browser.MainScreen
+import io.tauhid.player.ui.glass.AuroraMoodState
+import io.tauhid.player.ui.glass.AuroraMoods
+import io.tauhid.player.ui.glass.AuroraWallpaper
+import io.tauhid.player.ui.glass.Fluid
+import io.tauhid.player.ui.glass.GlassStage
+import io.tauhid.player.ui.glass.LocalAuroraMoodState
 import io.tauhid.player.ui.theme.DarkMode
 import io.tauhid.player.ui.theme.PlayerTheme
 import io.tauhid.player.ui.utils.LocalBackStack
@@ -69,8 +75,12 @@ class MainActivity : ComponentActivity() {
       )
 
       PlayerTheme {
-        Surface {
-          Navigator()
+        val auroraMoodState = androidx.compose.runtime.remember { AuroraMoodState(AuroraMoods.Home) }
+        CompositionLocalProvider(LocalAuroraMoodState provides auroraMoodState) {
+          GlassStage(
+            wallpaper = { AuroraWallpaper(mood = auroraMoodState.mood) },
+            screens = { Navigator() },
+          )
         }
       }
     }
@@ -104,35 +114,35 @@ class MainActivity : ComponentActivity() {
         entryProvider = { route -> NavEntry(route) { route.Content() } },
         popTransitionSpec = {
           (
-            fadeIn(animationSpec = tween(220)) +
-              slideIn(animationSpec = tween(220)) { IntOffset(-it.width / 2, 0) }
+            fadeIn(animationSpec = Fluid.fade()) +
+              slideIn(animationSpec = Fluid.pop()) { IntOffset(-it.width / 3, 0) }
           ) togetherWith (
-              fadeOut(animationSpec = tween(220)) +
-                slideOut(animationSpec = tween(220)) { IntOffset(it.width / 2, 0) }
+              fadeOut(animationSpec = Fluid.fade()) +
+                slideOut(animationSpec = Fluid.pop()) { IntOffset(it.width / 2, 0) }
           )
         },
         transitionSpec = {
           (
-            fadeIn(animationSpec = tween(220)) +
-              slideIn(animationSpec = tween(220)) { IntOffset(it.width / 2, 0) }
+            fadeIn(animationSpec = Fluid.fade()) +
+              slideIn(animationSpec = Fluid.push()) { IntOffset(it.width / 2, 0) }
           ) togetherWith (
-              fadeOut(animationSpec = tween(220)) +
-                slideOut(animationSpec = tween(220)) { IntOffset(-it.width / 2, 0) }
+              fadeOut(animationSpec = Fluid.fade()) +
+                slideOut(animationSpec = Fluid.push()) { IntOffset(-it.width / 3, 0) }
           )
         },
         predictivePopTransitionSpec = {
           (
-            fadeIn(animationSpec = tween(220)) +
+            fadeIn(animationSpec = Fluid.fade()) +
               scaleIn(
-                animationSpec = tween(220, delayMillis = 30),
-                initialScale = .9f,
+                animationSpec = Fluid.pop(),
+                initialScale = .92f,
                 TransformOrigin(-1f, .5f),
               )
           ) togetherWith (
-              fadeOut(animationSpec = tween(220)) +
+              fadeOut(animationSpec = Fluid.fade()) +
                 scaleOut(
-                  animationSpec = tween(220, delayMillis = 30),
-                  targetScale = .9f,
+                  animationSpec = Fluid.pop(),
+                  targetScale = .92f,
                   TransformOrigin(-1f, .5f),
                 )
           )

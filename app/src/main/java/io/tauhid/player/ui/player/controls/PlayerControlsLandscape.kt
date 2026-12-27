@@ -36,7 +36,11 @@ import io.tauhid.player.ui.player.PlayerViewModel
 import io.tauhid.player.ui.player.Sheets
 import io.tauhid.player.ui.player.VideoAspect
 import io.tauhid.player.ui.player.controls.components.ControlsButton
-import io.tauhid.player.ui.theme.controlColor
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
+import io.tauhid.player.ui.theme.playerLiquidPress
 import io.tauhid.player.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
 
@@ -59,7 +63,7 @@ fun TopLeftPlayerControlsLandscape(
     ControlsButton(
       icon = Icons.AutoMirrored.Default.ArrowBack,
       onClick = onBackPress,
-      color = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+      color = playerHudContentColor(),
       modifier = Modifier.size(45.dp),
     )
 
@@ -69,7 +73,11 @@ fun TopLeftPlayerControlsLandscape(
       modifier =
         Modifier
           .height(45.dp)
-          .clip(RoundedCornerShape(50))
+          .playerLiquidPress(
+            shape = LiquidCapsuleShape,
+            hideBackground = hideBackground,
+            enabled = playlistModeEnabled,
+          )
           .clickable(
             enabled = playlistModeEnabled,
             onClick = {
@@ -79,27 +87,12 @@ fun TopLeftPlayerControlsLandscape(
           ),
     ) {
       Surface(
-        shape = RoundedCornerShape(50),
-        color =
-          if (hideBackground) {
-            Color.Transparent
-          } else {
-            MaterialTheme.colorScheme.surfaceContainer.copy(
-              alpha = 0.55f,
-            )
-          },
-        contentColor = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+        shape = LiquidCapsuleShape,
+        color = playerLiquidGlassColor(hideBackground),
+        contentColor = playerHudContentColor(),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        border =
-          if (hideBackground) {
-            null
-          } else {
-            BorderStroke(
-              1.dp,
-              MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-            )
-          },
+        border = playerLiquidGlassBorder(hideBackground),
       ) {
         Row(
           verticalAlignment = Alignment.CenterVertically,
@@ -125,7 +118,7 @@ fun TopLeftPlayerControlsLandscape(
               textAlign = androidx.compose.ui.text.style.TextAlign.Center,
               style = MaterialTheme.typography.bodyMedium,
               maxLines = 1,
-              color = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+              color = playerHudContentColor(),
               overflow = TextOverflow.Clip,
             )
           }
@@ -135,7 +128,7 @@ fun TopLeftPlayerControlsLandscape(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
             fontFamily = FontFamily.Monospace,
-            color = if (hideBackground) controlColor else MaterialTheme.colorScheme.onSurface,
+            color = playerHudContentColor(),
             modifier = Modifier.weight(1f, fill = false),
           )
         }

@@ -45,6 +45,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
+import io.tauhid.player.ui.glass.glassCardShape
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
 import io.tauhid.player.ui.theme.spacing
 import kotlinx.coroutines.delay
 
@@ -69,18 +74,15 @@ fun SpeedControlSlider(
   }.coerceIn(0, speedPresets.size - 1)
   
   val primaryColor = MaterialTheme.colorScheme.primary
-  val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+  val onSurfaceColor = playerHudContentColor()
   // Use a Surface with less rounded corners instead of CircleShape
   Surface(
-    shape = RoundedCornerShape(12.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape = glassCardShape(18.dp),
+    color = playerLiquidGlassColor(),
+    contentColor = onSurfaceColor,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(
-      1.dp,
-      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-    ),
+    border = playerLiquidGlassBorder(),
     modifier = modifier.animateContentSize(),
   ) {
     Box(
@@ -195,17 +197,21 @@ fun CompactSpeedIndicator(
   currentSpeed: Float,
   modifier: Modifier = Modifier,
 ) {
+  val glassBorder = playerLiquidGlassBorder()
   Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.Center,
     modifier = modifier
       .background(
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(100.dp)
+        color = playerLiquidGlassColor(),
+        shape = LiquidCapsuleShape,
       )
-      .border(
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(100.dp)
+      .then(
+        if (glassBorder != null) {
+          Modifier.border(glassBorder, shape = LiquidCapsuleShape)
+        } else {
+          Modifier
+        },
       )
       .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
   ) {
@@ -213,7 +219,7 @@ fun CompactSpeedIndicator(
       imageVector = Icons.Filled.FastForward,
       contentDescription = null,
       modifier = Modifier.size(16.dp),
-      tint = MaterialTheme.colorScheme.onSurface 
+      tint = playerHudContentColor(),
     )
     Text(
       text = "${currentSpeed.format()}x",
@@ -221,7 +227,7 @@ fun CompactSpeedIndicator(
       fontWeight = FontWeight.Bold,
       style = MaterialTheme.typography.bodyLarge,
       modifier = Modifier.padding(start = 4.dp),
-      color = MaterialTheme.colorScheme.onSurface // Explicitly set color
+      color = playerHudContentColor(),
     )
   }
 }

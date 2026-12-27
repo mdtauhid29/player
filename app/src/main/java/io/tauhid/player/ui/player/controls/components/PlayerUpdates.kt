@@ -28,6 +28,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
 import io.tauhid.player.ui.theme.spacing
 
 @Composable
@@ -36,15 +40,12 @@ fun PlayerUpdate(
   content: @Composable () -> Unit = {},
 ) {
   Surface(
-    shape = CircleShape,
-    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape = LiquidCapsuleShape,
+    color = playerLiquidGlassColor(),
+    contentColor = playerHudContentColor(),
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(
-      1.dp,
-      MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-    ),
+    border = playerLiquidGlassBorder(),
     modifier = modifier
       .height(45.dp)
       .animateContentSize(),

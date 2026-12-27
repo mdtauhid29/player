@@ -185,6 +185,8 @@ dependencies {
 
   implementation(libs.lazycolumnscrollbar)
   implementation(libs.reorderable)
+  implementation(libs.backdrop)
+  implementation(libs.kyant.shapes)
 }
 
 /* ---------------- Signing helpers ---------------- */

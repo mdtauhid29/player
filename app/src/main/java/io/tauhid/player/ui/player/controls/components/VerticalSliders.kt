@@ -35,6 +35,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
+import io.tauhid.player.ui.glass.glassCardShape
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
 import io.tauhid.player.ui.theme.spacing
 import kotlin.math.roundToInt
 
@@ -147,12 +151,12 @@ fun BrightnessSlider(
   val coercedBrightness = brightness.coerceIn(range)
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape = glassCardShape(22.dp),
+    color = playerLiquidGlassColor(),
+    contentColor = playerHudContentColor(),
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+    border = playerLiquidGlassBorder(),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
@@ -192,12 +196,12 @@ fun VolumeSlider(
   val percentage = (percentage(volume, range) * 100).roundToInt()
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(20.dp),
-    color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-    contentColor = MaterialTheme.colorScheme.onSurface,
+    shape = glassCardShape(22.dp),
+    color = playerLiquidGlassColor(),
+    contentColor = playerHudContentColor(),
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+    border = playerLiquidGlassBorder(),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),

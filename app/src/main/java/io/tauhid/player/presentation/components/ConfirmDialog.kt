@@ -4,23 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
+import io.tauhid.player.ui.glass.GlassDialogContainer
+import io.tauhid.player.ui.glass.GlassPill
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ConfirmDialog(
   title: String,
@@ -30,56 +24,54 @@ fun ConfirmDialog(
   modifier: Modifier = Modifier,
   customContent: (@Composable () -> Unit)? = null,
 ) {
-  BasicAlertDialog(
-    onCancel,
+  GlassDialogContainer(
+    onDismiss = onCancel,
     modifier = modifier,
   ) {
-    Surface(
-      shape = MaterialTheme.shapes.extraLarge,
-      color = AlertDialogDefaults.containerColor,
-      tonalElevation = AlertDialogDefaults.TonalElevation,
+    Column(
+      verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-      Column(
-        modifier = Modifier.padding(28.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+      Text(
+        title,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+      Text(
+        subtitle,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      if (customContent != null) {
+        customContent()
+      }
+      Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, androidx.compose.ui.Alignment.End),
       ) {
-        Text(
-          title,
-          style = MaterialTheme.typography.headlineMedium,
-          fontWeight = FontWeight.Bold,
-          color = AlertDialogDefaults.titleContentColor,
-        )
-        Text(
-          subtitle,
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = FontWeight.Medium,
-          color = AlertDialogDefaults.textContentColor,
-        )
-        if (customContent != null) {
-          customContent()
-        }
-        Row(
-          Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.End,
+        GlassPill(
+          onClick = onCancel,
+          height = 40.dp,
+          horizontalPadding = 16.dp,
         ) {
-          TextButton(
-            onCancel,
-            shape = MaterialTheme.shapes.extraLarge,
-          ) {
-            Text(
-              stringResource(R.string.generic_cancel),
-              fontWeight = FontWeight.Medium,
-            )
-          }
-          TextButton(
-            onConfirm,
-            shape = MaterialTheme.shapes.extraLarge,
-          ) {
-            Text(
-              stringResource(R.string.generic_confirm),
-              fontWeight = FontWeight.Bold,
-            )
-          }
+          Text(
+            stringResource(R.string.generic_cancel),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
+          )
+        }
+        GlassPill(
+          onClick = onConfirm,
+          height = 40.dp,
+          horizontalPadding = 18.dp,
+          tint = MaterialTheme.colorScheme.primary,
+        ) {
+          Text(
+            stringResource(R.string.generic_confirm),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+          )
         }
       }
     }

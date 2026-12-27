@@ -1,5 +1,6 @@
 package io.tauhid.player.ui.browser.cards
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,10 @@ import io.tauhid.player.domain.thumbnail.ThumbnailRepository
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.BrowserPreferences
 import io.tauhid.player.preferences.preference.collectAsState
+import io.tauhid.player.ui.glass.flatGlassWash
+import io.tauhid.player.ui.glass.glassCardShape
+import io.tauhid.player.ui.glass.glassPressable
+import io.tauhid.player.ui.theme.LiquidCapsuleShape
 import androidx.compose.foundation.combinedClickable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -91,29 +96,24 @@ fun VideoCard(
   val showSizeChip = overrideShowSizeChip ?: showSizeChipPref
   val showResolutionChip = overrideShowResolutionChip ?: showResolutionChipPref
 
-  Card(
+  val cardShape = glassCardShape(22.dp)
+  val thumbShape = glassCardShape(14.dp)
+
+  Box(
     modifier = modifier
-      .then(
-        if (isGridMode) Modifier.fillMaxWidth() else Modifier.fillMaxWidth()
-      )
-      .combinedClickable(
+      .fillMaxWidth()
+      .padding(horizontal = 4.dp, vertical = 4.dp)
+      .flatGlassWash(shape = cardShape, isSelected = isSelected)
+      .glassPressable(
         onClick = onClick,
         onLongClick = onLongClick,
       ),
-    colors = CardDefaults. cardColors(containerColor = Color. Transparent),
   ) {
     if (isGridMode) {
       // GRID LAYOUT - Vertical arrangement
       Column(
         modifier = Modifier
-          . fillMaxWidth()
-          .background(
-            if (isSelected) {
-              MaterialTheme.colorScheme.tertiary. copy(alpha = 0.3f)
-            } else {
-              Color. Transparent
-            },
-          )
+          .fillMaxWidth()
           .padding(12.dp),
         horizontalAlignment = if (gridColumns == 1) Alignment.Start else Alignment.CenterHorizontally,
       ) {
@@ -161,8 +161,8 @@ fun VideoCard(
           modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(aspect)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(thumbShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
             .combinedClickable(
               onClick = onThumbClick,
               onLongClick = onLongClick,
@@ -221,14 +221,14 @@ fun VideoCard(
           // Duration overlay
           Box(
             modifier = Modifier
-              .align(Alignment. BottomEnd)
+              .align(Alignment.BottomEnd)
               .padding(6.dp)
-              .clip(RoundedCornerShape(4.dp))
+              .clip(LiquidCapsuleShape)
               .background(Color.Black.copy(alpha = 0.65f))
-              .padding(horizontal = 6.dp, vertical = 2.dp),
+              .padding(horizontal = 8.dp, vertical = 2.dp),
           ) {
             Text(
-              text = video. durationFormatted,
+              text = video.durationFormatted,
               style = MaterialTheme.typography.labelSmall,
               color = Color.White,
             )
@@ -375,13 +375,6 @@ fun VideoCard(
         modifier =
           Modifier
             .fillMaxWidth()
-            .background(
-              if (isSelected) {
-                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f)
-              } else {
-                Color.Transparent
-              },
-            )
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
@@ -433,8 +426,8 @@ fun VideoCard(
             Modifier
               .width(thumbWidthDp)
               .aspectRatio(aspect)
-              .clip(RoundedCornerShape(12.dp))
-              .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+              .clip(thumbShape)
+              .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
               .combinedClickable(
                 onClick = onThumbClick,
                 onLongClick = onLongClick,

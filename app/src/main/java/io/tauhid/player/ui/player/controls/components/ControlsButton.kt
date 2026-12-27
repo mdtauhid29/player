@@ -28,6 +28,10 @@ import androidx.compose.ui.unit.dp
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.preference.collectAsState
 import io.tauhid.player.ui.player.controls.LocalPlayerButtonsClickEvent
+import io.tauhid.player.ui.theme.playerHudContentColor
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
+import io.tauhid.player.ui.theme.playerLiquidGlassColor
+import io.tauhid.player.ui.theme.playerLiquidPress
 import io.tauhid.player.ui.theme.spacing
 import org.koin.compose.koinInject
 
@@ -47,10 +51,11 @@ fun ControlsButton(
   val hideBackground by appearancePreferences.hidePlayerButtonsBackground.collectAsState()
 
   val clickEvent = LocalPlayerButtonsClickEvent.current
+  val resolvedColor = color ?: playerHudContentColor()
   Surface(
     modifier =
       modifier
-        .clip(CircleShape)
+        .playerLiquidPress(shape = CircleShape, hideBackground = hideBackground)
         .combinedClickable(
           onClick = {
             clickEvent()
@@ -58,27 +63,19 @@ fun ControlsButton(
           },
           onLongClick = onLongClick,
           interactionSource = interactionSource,
-          indication = ripple(),
+          indication = null,
         ),
     shape = CircleShape,
-    color = if (hideBackground) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-    contentColor = color ?: MaterialTheme.colorScheme.onSurface,
+    color = playerLiquidGlassColor(hideBackground),
+    contentColor = resolvedColor,
     tonalElevation = 0.dp,
     shadowElevation = 0.dp,
-    border =
-      if (hideBackground) {
-        null
-      } else {
-        BorderStroke(
-          1.dp,
-          MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-        )
-      },
+    border = playerLiquidGlassBorder(hideBackground),
   ) {
     Icon(
       imageVector = icon,
       contentDescription = title,
-      tint = color ?: MaterialTheme.colorScheme.onSurface,
+      tint = resolvedColor,
       modifier =
         Modifier
           .padding(MaterialTheme.spacing.small)

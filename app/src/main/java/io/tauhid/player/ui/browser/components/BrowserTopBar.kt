@@ -1,40 +1,41 @@
 package io.tauhid.player.ui.browser.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SortByAlpha
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.ViewComfy
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,14 +44,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,16 +56,22 @@ import androidx.compose.ui.unit.dp
 import io.tauhid.player.R
 import io.tauhid.player.preferences.AppearancePreferences
 import io.tauhid.player.preferences.preference.collectAsState
+import io.tauhid.player.ui.glass.BarGlyphButton
+import io.tauhid.player.ui.glass.ChromeCapsule
+import io.tauhid.player.ui.glass.GlassCircle
+import io.tauhid.player.ui.glass.GlassMenuCard
+import io.tauhid.player.ui.glass.GlassOverlay
+import io.tauhid.player.ui.glass.GlassPill
+import io.tauhid.player.ui.glass.glassBar
 import io.tauhid.player.ui.theme.DarkMode
 import io.tauhid.player.ui.theme.LocalThemeTransitionState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
- * Unified top bar for browser screens that switches between normal and selection modes
+ * Unified floating Liquid Glass top bar for browser and settings screens,
+ * switching cleanly between split normal headers and selection mode chrome.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BrowserTopBar(
   title: String,
@@ -128,10 +132,6 @@ fun BrowserTopBar(
   }
 }
 
-/**
- * Normal mode top bar
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NormalTopBar(
   title: String,
@@ -148,154 +148,195 @@ private fun NormalTopBar(
   val darkTheme = isSystemInDarkTheme()
   val themeTransition = LocalThemeTransitionState.current
   val coroutineScope = rememberCoroutineScope()
-  
-  // Track title bounds for animation position
   val titleBounds = remember { mutableStateOf(Rect.Zero) }
-  
-  // Helper function to toggle dark mode
+
   fun toggleDarkMode() {
     when (darkMode) {
-      DarkMode.System -> if (darkTheme) {
-        preferences.darkMode.set(DarkMode.Light)
-      } else {
-        preferences.darkMode.set(DarkMode.Dark)
-      }
-      DarkMode.Light -> if (darkTheme) {
-        preferences.darkMode.set(DarkMode.System)
-      } else {
-        preferences.darkMode.set(DarkMode.Dark)
-      }
-      DarkMode.Dark -> if (darkTheme) {
-        preferences.darkMode.set(DarkMode.Light)
-      } else {
-        preferences.darkMode.set(DarkMode.System)
-      }
+      DarkMode.System -> preferences.darkMode.set(if (darkTheme) DarkMode.Light else DarkMode.Dark)
+      DarkMode.Light -> preferences.darkMode.set(if (darkTheme) DarkMode.System else DarkMode.Dark)
+      DarkMode.Dark -> preferences.darkMode.set(if (darkTheme) DarkMode.Light else DarkMode.System)
     }
   }
 
-  TopAppBar(
-    colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = if (MaterialTheme.colorScheme.background == Color.Black) {
-        Color.Black
-      } else {
-        MaterialTheme.colorScheme.surfaceContainer
-      },
-    ),
-    title = {
-      val titleModifier = Modifier
-        .onGloballyPositioned { coordinates ->
-          titleBounds.value = coordinates.boundsInWindow()
-        }
-        .pointerInput(onTitleLongPress) {
-          detectTapGestures(
-            onTap = { localOffset ->
-              // Don't allow theme change if animation is in progress
-              if (themeTransition?.isAnimating == true) return@detectTapGestures
-              
-              // Calculate window position for circular reveal
-              val windowOffset = Offset(
-                titleBounds.value.left + localOffset.x,
-                titleBounds.value.top + localOffset.y
-              )
-              themeTransition?.startTransition(windowOffset)
-              // Delay theme change to allow overlay to display first
-              coroutineScope.launch {
-                toggleDarkMode()
-              }
-            },
-            onLongPress = if (onTitleLongPress != null) {
-              { onTitleLongPress() }
-            } else null
-          )
-        }
+  val onTitleTap = {
+    if (themeTransition?.isAnimating != true) {
+      themeTransition?.startTransition(titleBounds.value.center)
+      coroutineScope.launch { toggleDarkMode() }
+    }
+  }
 
-      Text(
-        title,
-        style =
-          if (onBackClick == null) {
-            MaterialTheme.typography.headlineMediumEmphasized
-          } else {
-            MaterialTheme.typography.headlineSmall
+  Row(
+    modifier = modifier
+      .fillMaxWidth()
+      .statusBarsPadding()
+      .padding(horizontal = 14.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    if (onBackClick != null) {
+      GlassCircle(
+        onClick = onBackClick,
+        size = 42.dp,
+        label = stringResource(R.string.back),
+      ) {
+        Icon(
+          imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+          contentDescription = stringResource(R.string.back),
+          modifier = Modifier.size(20.dp),
+        )
+      }
+
+      Box(
+        modifier = Modifier.weight(1f),
+        contentAlignment = Alignment.Center,
+      ) {
+        GlassPill(
+          onClick = onTitleTap,
+          onLongClick = onTitleLongPress,
+          height = 42.dp,
+          horizontalPadding = 16.dp,
+          modifier = Modifier.onGloballyPositioned { coordinates ->
+            titleBounds.value = coordinates.boundsInWindow()
           },
-        fontWeight = FontWeight.ExtraBold,
-        color = MaterialTheme.colorScheme.primary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier =
-          titleModifier.then(
-            if (onBackClick == null) {
-              Modifier.padding(start = 8.dp)
-            } else {
-              Modifier
-            },
-          ),
-      )
-    },
-    navigationIcon = {
-      if (onBackClick != null) {
-        IconButton(
-          onClick = onBackClick,
-          modifier = Modifier.padding(horizontal = 2.dp),
         ) {
-          Icon(
-            Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.back),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+          Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
           )
         }
       }
-    },
-    actions = {
+    } else {
+      GlassPill(
+        onClick = onTitleTap,
+        onLongClick = onTitleLongPress,
+        height = 44.dp,
+        horizontalPadding = 18.dp,
+        modifier = Modifier
+          .weight(1f, fill = false)
+          .onGloballyPositioned { coordinates ->
+            titleBounds.value = coordinates.boundsInWindow()
+          },
+      ) {
+        Text(
+          text = title,
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.ExtraBold,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+      Spacer(modifier = Modifier.weight(1f))
+    }
+
+    val singleSettingsOnly =
+      onSearchClick == null && onSortClick == null && onSettingsClick != null
+    NonEmptyGlassBar(
+      preferCircleWhenSingle = singleSettingsOnly,
+      onSingleClick = onSettingsClick,
+      singleContentDescription = stringResource(R.string.pref_preferences),
+    ) {
       additionalActions()
       if (onSearchClick != null) {
-        IconButton(
+        BarGlyphButton(
           onClick = onSearchClick,
-          modifier = Modifier.padding(horizontal = 2.dp),
+          contentDescription = "Search",
+          size = 38.dp,
         ) {
           Icon(
-            Icons.Filled.Search,
+            imageVector = Icons.Filled.Search,
             contentDescription = "Search",
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.size(20.dp),
           )
         }
       }
       if (onSortClick != null) {
-        IconButton(
+        BarGlyphButton(
           onClick = onSortClick,
-          modifier = Modifier.padding(horizontal = 2.dp),
+          contentDescription = stringResource(R.string.sort),
+          size = 38.dp,
         ) {
           Icon(
-            Icons.Default.ViewComfy,
+            imageVector = Icons.Default.ViewComfy,
             contentDescription = stringResource(R.string.sort),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.size(20.dp),
           )
         }
       }
       if (onSettingsClick != null) {
-        IconButton(
+        BarGlyphButton(
           onClick = onSettingsClick,
-          modifier = Modifier.padding(horizontal = 2.dp),
+          contentDescription = stringResource(R.string.pref_preferences),
+          size = 38.dp,
         ) {
           Icon(
-            Icons.Filled.Settings,
-            contentDescription = "Settings",
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
+            imageVector = Icons.Filled.Settings,
+            contentDescription = stringResource(R.string.pref_preferences),
+            modifier = Modifier.size(20.dp),
           )
         }
       }
-    },
-    modifier = modifier.clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)),
-  )
+    }
+  }
 }
 
 /**
- * Selection mode top bar
+ * Wraps trailing actions inside a floating [glassBar] only when at least one child is emitted,
+ * preventing an empty pill on screens with no trailing actions.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NonEmptyGlassBar(
+  preferCircleWhenSingle: Boolean = false,
+  onSingleClick: (() -> Unit)? = null,
+  singleContentDescription: String? = null,
+  content: @Composable RowScope.() -> Unit,
+) {
+  SubcomposeLayout { constraints ->
+    val probe = subcompose("probe") {
+      Row { content() }
+    }
+    val hasChildren = probe.isNotEmpty() && probe.first().measure(constraints).width > 0
+    if (!hasChildren) {
+      return@SubcomposeLayout layout(0, 0) {}
+    }
+    val rendered = subcompose("rendered") {
+      if (preferCircleWhenSingle && onSingleClick != null) {
+        GlassCircle(
+          onClick = onSingleClick,
+          size = 42.dp,
+          label = singleContentDescription,
+        ) {
+          Icon(
+            imageVector = Icons.Filled.Settings,
+            contentDescription = singleContentDescription,
+            modifier = Modifier.size(20.dp),
+          )
+        }
+      } else {
+        Row(
+          modifier = Modifier
+            .height(42.dp)
+            .glassBar(ChromeCapsule)
+            .padding(horizontal = 4.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(2.dp),
+          content = content,
+        )
+      }
+    }
+    val placeables = rendered.map { it.measure(constraints) }
+    val width = placeables.maxOfOrNull { it.width } ?: 0
+    val height = placeables.maxOfOrNull { it.height } ?: 0
+    layout(width, height) {
+      placeables.forEach { it.placeRelative(0, 0) }
+    }
+  }
+}
+
 @Composable
 private fun SelectionTopBar(
   selectedCount: Int,
@@ -317,198 +358,233 @@ private fun SelectionTopBar(
 ) {
   var showDropdown by remember { mutableStateOf(false) }
 
-  TopAppBar(
-    colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = if (MaterialTheme.colorScheme.background == Color.Black) {
-        Color.Black
-      } else {
-        MaterialTheme.colorScheme.surfaceContainer
-      },
-    ),
-    title = {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clickable { showDropdown = true },
+  Row(
+    modifier = modifier
+      .fillMaxWidth()
+      .statusBarsPadding()
+      .padding(horizontal = 14.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    GlassCircle(
+      onClick = onCancel,
+      size = 42.dp,
+      label = stringResource(R.string.generic_cancel),
+    ) {
+      Icon(
+        imageVector = Icons.Filled.Close,
+        contentDescription = stringResource(R.string.generic_cancel),
+        modifier = Modifier.size(20.dp),
+      )
+    }
+
+    GlassPill(
+      onClick = { showDropdown = true },
+      height = 42.dp,
+      horizontalPadding = 12.dp,
+      tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+    ) {
+      Text(
+        text = stringResource(R.string.selected_items, selectedCount, totalCount),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+      )
+      Icon(
+        imageVector = Icons.Filled.ArrowDropDown,
+        contentDescription = stringResource(R.string.selection_options),
+        modifier = Modifier.size(18.dp),
+      )
+    }
+
+    Box(
+      modifier = Modifier.weight(1f),
+      contentAlignment = Alignment.CenterEnd,
+    ) {
+      val hasAnyAction =
+        onPlay != null ||
+          onAddToPlaylist != null ||
+          (isSingleSelection && onRename != null) ||
+          (isSingleSelection && onInfo != null) ||
+          onShare != null ||
+          onBlacklist != null ||
+          onDelete != null
+
+      if (hasAnyAction) {
+        Row(
+          modifier = Modifier
+            .height(42.dp)
+            .glassBar(ChromeCapsule)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+          if (onPlay != null) {
+            BarGlyphButton(
+              onClick = onPlay,
+              contentDescription = "Play",
+              size = 38.dp,
+            ) {
+              Icon(Icons.Filled.PlayArrow, contentDescription = "Play", modifier = Modifier.size(20.dp))
+            }
+          }
+          if (onAddToPlaylist != null) {
+            BarGlyphButton(
+              onClick = onAddToPlaylist,
+              contentDescription = "Add to playlist",
+              size = 38.dp,
+            ) {
+              Icon(
+                Icons.AutoMirrored.Filled.PlaylistAdd,
+                contentDescription = "Add to playlist",
+                modifier = Modifier.size(20.dp),
+              )
+            }
+          }
+          if (isSingleSelection && onRename != null) {
+            BarGlyphButton(
+              onClick = onRename,
+              contentDescription = stringResource(R.string.rename),
+              size = 38.dp,
+            ) {
+              Icon(
+                Icons.Filled.DriveFileRenameOutline,
+                contentDescription = stringResource(R.string.rename),
+                modifier = Modifier.size(19.dp),
+              )
+            }
+          }
+          if (isSingleSelection && onInfo != null) {
+            BarGlyphButton(
+              onClick = onInfo,
+              contentDescription = stringResource(R.string.info),
+              size = 38.dp,
+            ) {
+              Icon(
+                Icons.Filled.Info,
+                contentDescription = stringResource(R.string.info),
+                modifier = Modifier.size(19.dp),
+              )
+            }
+          }
+          if (onShare != null) {
+            BarGlyphButton(
+              onClick = onShare,
+              contentDescription = stringResource(R.string.generic_share),
+              size = 38.dp,
+            ) {
+              Icon(
+                Icons.Filled.Share,
+                contentDescription = stringResource(R.string.generic_share),
+                modifier = Modifier.size(19.dp),
+              )
+            }
+          }
+          if (onBlacklist != null) {
+            BarGlyphButton(
+              onClick = onBlacklist,
+              contentDescription = stringResource(R.string.pref_folders_blacklist),
+              size = 38.dp,
+            ) {
+              Icon(
+                Icons.Filled.Block,
+                contentDescription = stringResource(R.string.pref_folders_blacklist),
+                modifier = Modifier.size(19.dp),
+              )
+            }
+          }
+          if (onDelete != null) {
+            BarGlyphButton(
+              onClick = onDelete,
+              contentDescription = stringResource(R.string.delete),
+              tint = MaterialTheme.colorScheme.error,
+              size = 38.dp,
+            ) {
+              Icon(
+                imageVector = if (useRemoveIcon) Icons.Filled.RemoveCircle else Icons.Filled.Delete,
+                contentDescription = stringResource(R.string.delete),
+                modifier = Modifier.size(19.dp),
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if (showDropdown) {
+    GlassOverlay(animatesOut = true) {
+      GlassMenuCard(
+        modifier = Modifier
+          .align(Alignment.TopStart)
+          .statusBarsPadding()
+          .padding(start = 60.dp, top = 56.dp),
+        onDismiss = { showDropdown = false },
       ) {
-        Text(
-          stringResource(R.string.selected_items, selectedCount, totalCount),
-          style = MaterialTheme.typography.titleMedium,
-          color = MaterialTheme.colorScheme.primary,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Icon(
-          Icons.Filled.ArrowDropDown,
-          contentDescription = stringResource(R.string.selection_options),
-          modifier = Modifier.size(24.dp),
-          tint = MaterialTheme.colorScheme.primary,
-        )
-
-        DropdownMenu(
-          expanded = showDropdown,
-          onDismissRequest = { showDropdown = false },
-        ) {
-          if (onSelectAll != null) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.select_all)) },
-              onClick = {
-                onSelectAll()
-                showDropdown = false
-              },
-            )
-          }
-          if (onInvertSelection != null) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.invert_selection)) },
-              onClick = {
-                onInvertSelection()
-                showDropdown = false
-              },
-            )
-          }
-          if (onDeselectAll != null) {
-            DropdownMenuItem(
-              text = { Text(stringResource(R.string.deselect_all)) },
-              onClick = {
-                onDeselectAll()
-                showDropdown = false
-              },
-            )
-          }
+        if (onSelectAll != null) {
+          GlassSelectionMenuItem(
+            label = stringResource(R.string.select_all),
+            icon = Icons.Filled.SelectAll,
+            onClick = {
+              onSelectAll()
+              showDropdown = false
+            },
+          )
         }
-      }
-    },
-    navigationIcon = {
-      IconButton(
-        onClick = onCancel,
-        modifier = Modifier.padding(horizontal = 2.dp),
-      ) {
-        Icon(
-          Icons.Filled.Close,
-          contentDescription = stringResource(R.string.generic_cancel),
-          modifier = Modifier.size(28.dp),
-          tint = MaterialTheme.colorScheme.secondary,
-        )
-      }
-    },
-    actions = {
-      // Play icon
-      if (onPlay != null) {
-        IconButton(
-          onClick = onPlay,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.PlayArrow,
-            contentDescription = "Play",
-            modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.primary,
+        if (onInvertSelection != null) {
+          GlassSelectionMenuItem(
+            label = stringResource(R.string.invert_selection),
+            icon = Icons.Filled.SwapHoriz,
+            onClick = {
+              onInvertSelection()
+              showDropdown = false
+            },
+          )
+        }
+        if (onDeselectAll != null) {
+          GlassSelectionMenuItem(
+            label = stringResource(R.string.deselect_all),
+            icon = Icons.Filled.Deselect,
+            onClick = {
+              onDeselectAll()
+              showDropdown = false
+            },
           )
         }
       }
+    }
+  }
+}
 
-      // Add to Playlist icon (for Play Store builds)
-      if (onAddToPlaylist != null) {
-        IconButton(
-          onClick = onAddToPlaylist,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.AutoMirrored.Filled.PlaylistAdd,
-            contentDescription = "Add to Playlist",
-            modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.secondary,
-          )
-        }
-      }
-
-      // Rename icon
-      if (onRename != null) {
-        IconButton(
-          onClick = onRename,
-          enabled = isSingleSelection,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.DriveFileRenameOutline,
-            contentDescription = stringResource(R.string.rename),
-            modifier = Modifier.size(24.dp),
-            tint =
-              if (isSingleSelection) {
-                MaterialTheme.colorScheme.secondary
-              } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-              },
-          )
-        }
-      }
-
-      // Info icon
-      if (onInfo != null) {
-        IconButton(
-          onClick = onInfo,
-          enabled = isSingleSelection,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.Info,
-            contentDescription = stringResource(R.string.info),
-            modifier = Modifier.size(24.dp),
-            tint =
-              if (isSingleSelection) {
-                MaterialTheme.colorScheme.secondary
-              } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-              },
-          )
-        }
-      }
-
-      // Share icon
-      if (onShare != null) {
-        IconButton(
-          onClick = onShare,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.Share,
-            contentDescription = stringResource(R.string.generic_share),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
-          )
-        }
-      }
-
-      // Blacklist icon
-      if (onBlacklist != null) {
-        IconButton(
-          onClick = onBlacklist,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            Icons.Filled.Block,
-            contentDescription = stringResource(R.string.pref_folders_blacklist),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary,
-          )
-        }
-      }
-
-      // Delete/Remove icon
-      if (onDelete != null) {
-        IconButton(
-          onClick = onDelete,
-          modifier = Modifier.padding(horizontal = 2.dp),
-        ) {
-          Icon(
-            imageVector = if (useRemoveIcon) Icons.Filled.RemoveCircle else Icons.Filled.Delete,
-            contentDescription = stringResource(R.string.delete),
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.error,
-          )
-        }
-      }
-    },
-    modifier = modifier.clip(RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)),
-  )
+@Composable
+private fun GlassSelectionMenuItem(
+  label: String,
+  icon: ImageVector,
+  onClick: () -> Unit,
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .height(44.dp)
+      .clickable(onClick = onClick)
+      .padding(horizontal = 18.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.SpaceBetween,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.bodyMedium,
+      fontWeight = FontWeight.Medium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Spacer(Modifier.width(16.dp))
+    Icon(
+      imageVector = icon,
+      contentDescription = null,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(19.dp),
+    )
+  }
 }

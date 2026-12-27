@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -86,6 +86,7 @@ import io.tauhid.player.presentation.components.pullrefresh.PullRefreshBox
 import io.tauhid.player.ui.browser.cards.VideoCard
 import io.tauhid.player.ui.browser.components.BrowserBottomBar
 import io.tauhid.player.ui.browser.components.BrowserTopBar
+import io.tauhid.player.ui.browser.components.LiquidGlassFab
 import io.tauhid.player.ui.browser.dialogs.AddToPlaylistDialog
 import io.tauhid.player.ui.browser.dialogs.DeleteConfirmationDialog
 import io.tauhid.player.ui.browser.dialogs.FileOperationProgressDialog
@@ -100,6 +101,10 @@ import io.tauhid.player.ui.browser.fab.FabScrollHelper
 import io.tauhid.player.ui.browser.selection.SelectionManager
 import io.tauhid.player.ui.browser.selection.rememberSelectionManager
 import io.tauhid.player.ui.browser.states.EmptyState
+import io.tauhid.player.ui.glass.AuroraMoods
+import io.tauhid.player.ui.glass.LocalAuroraMoodState
+import io.tauhid.player.ui.theme.LiquidScreenLayout
+import io.tauhid.player.ui.theme.LocalLiquidTopBarHeight
 import io.tauhid.player.ui.utils.LocalBackStack
 import io.tauhid.player.utils.history.RecentlyPlayedOps
 import io.tauhid.player.utils.media.CopyPasteOps
@@ -268,7 +273,12 @@ data class VideoListScreen(
       }
     }
 
-    Scaffold(
+    val auroraMoodState = LocalAuroraMoodState.current
+    LaunchedEffect(Unit) {
+      auroraMoodState?.mood = AuroraMoods.Details
+    }
+
+    LiquidScreenLayout(
       topBar = {
         BrowserTopBar(
           title = displayFolderName,
@@ -310,43 +320,69 @@ data class VideoListScreen(
       floatingActionButton = {
         val navigationBarHeight = io.tauhid.player.ui.browser.LocalNavigationBarHeight.current
         if (sortedVideosWithInfo.isNotEmpty()) {
-          TooltipBox(
-            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = { PlainTooltip { Text("Play recently played or first video") } },
-            state = rememberTooltipState(),
-          ) {
-            FloatingActionButton(
-              modifier = Modifier
-                .windowInsetsPadding(WindowInsets.systemBars)
-                .padding(bottom = navigationBarHeight)
-                .animateFloatingActionButton(
-                  visible = !selectionManager.isInSelectionMode && isFabVisible.value,
-                  alignment = Alignment.BottomEnd,
-                ),
-              onClick = {
-                coroutineScope.launch {
-                  val folderPath = sortedVideosWithInfo.firstOrNull()?.video?.path?.let { File(it).parent } ?: ""
-                  val recentlyPlayedVideos = RecentlyPlayedOps.getRecentlyPlayed(limit = 100)
-                  val lastPlayedInFolder = recentlyPlayedVideos.firstOrNull {
-                    File(it.filePath).parent == folderPath
-                  }
-
-                  if (lastPlayedInFolder != null) {
-                    MediaUtils.playFile(lastPlayedInFolder.filePath, context, "recently_played_button")
-                  } else {
-                    MediaUtils.playFile(sortedVideosWithInfo.first().video, context, "first_video_button")
-                  }
+          LiquidGlassFab(
+            icon = Icons.Filled.PlayArrow,
+            contentDescription = "Play recently played or first video",
+            visible = !selectionManager.isInSelectionMode && isFabVisible.value,
+            navigationBarHeight = navigationBarHeight,
+            onClick = {
+              coroutineScope.launch {
+                val folderPath = sortedVideosWithInfo.firstOrNull()?.video?.path?.let { File(it).parent } ?: ""
+                val recentlyPlayedVideos = RecentlyPlayedOps.getRecentlyPlayed(limit = 100)
+                val lastPlayedInFolder = recentlyPlayedVideos.firstOrNull {
+                  File(it.filePath).parent == folderPath
                 }
-              },
-            ) {
-              Icon(Icons.Filled.PlayArrow, contentDescription = "Play recently played or first video")
-            }
-          }
+
+                if (lastPlayedInFolder != null) {
+                  MediaUtils.playFile(lastPlayedInFolder.filePath, context, "recently_played_button")
+                } else {
+                  MediaUtils.playFile(sortedVideosWithInfo.first().video, context, "first_video_button")
+                }
+              }
+            },
+          )
         }
-      }
-    ) { padding ->
+      },
+      bottomOverlay = {
+        AnimatedVisibility(
+          visible = showFloatingBottomBar,
+          enter = slideInVertically(
+            animationSpec = tween(durationMillis = animationDuration),
+            initialOffsetY = { fullHeight -> fullHeight }
+          ),
+          exit = slideOutVertically(
+            animationSpec = tween(durationMillis = animationDuration),
+            targetOffsetY = { fullHeight -> fullHeight }
+          ),
+        ) {
+          BrowserBottomBar(
+            isSelectionMode = true,
+            onCopyClick = {
+              operationType.value = CopyPasteOps.OperationType.Copy
+              if (CopyPasteOps.canUseDirectFileOperations()) {
+                folderPickerOpen.value = true
+              } else {
+                treePickerLauncher.launch(null)
+              }
+            },
+            onMoveClick = {
+              operationType.value = CopyPasteOps.OperationType.Move
+              if (CopyPasteOps.canUseDirectFileOperations()) {
+                folderPickerOpen.value = true
+              } else {
+                treePickerLauncher.launch(null)
+              }
+            },
+            onRenameClick = { renameDialogOpen.value = true },
+            onDeleteClick = { deleteDialogOpen.value = true },
+            onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
+            showRename = selectionManager.isSingleSelection,
+          )
+        }
+      },
+    ) { _ ->
       val autoScrollToLastPlayed by browserPreferences.autoScrollToLastPlayed.collectAsState()
-      
+
       Box(modifier = Modifier.fillMaxSize()) {
         VideoListContent(
           folderId = bucketId,
@@ -371,49 +407,11 @@ data class VideoListScreen(
           },
           onVideoLongClick = { video -> selectionManager.toggle(video) },
           isFabVisible = isFabVisible,
-          modifier = Modifier.padding(padding),
+          modifier = Modifier.fillMaxSize(),
           showFloatingBottomBar = showFloatingBottomBar,
         )
-        
-        // Floating Material 3 Button Group overlay with animation
-        // Play Store gating is intentionally bypassed here.
-        AnimatedVisibility(
-          visible = showFloatingBottomBar,
-          enter = slideInVertically(
-            animationSpec = tween(durationMillis = animationDuration),
-            initialOffsetY = { fullHeight -> fullHeight }
-          ),
-          exit = slideOutVertically(
-            animationSpec = tween(durationMillis = animationDuration),
-            targetOffsetY = { fullHeight -> fullHeight }
-          ),
-          modifier = Modifier.align(Alignment.BottomCenter)
-        ) {
-          BrowserBottomBar(
-            isSelectionMode = true,
-            onCopyClick = {
-              operationType.value = CopyPasteOps.OperationType.Copy
-              if (CopyPasteOps.canUseDirectFileOperations()) {
-                folderPickerOpen.value = true
-              } else {
-                treePickerLauncher.launch(null)
-              }
-            },
-            onMoveClick = {
-              operationType.value = CopyPasteOps.OperationType.Move
-              if (CopyPasteOps.canUseDirectFileOperations()) {
-                folderPickerOpen.value = true
-              } else {
-                treePickerLauncher.launch(null)
-              }
-            },
-            onRenameClick = { renameDialogOpen.value = true },
-            onDeleteClick = { deleteDialogOpen.value = true },
-            onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
-            showRename = selectionManager.isSingleSelection
-          )
-        }
       }
+    }
 
       // Sort Dialog
       VideoSortDialog(
@@ -541,7 +539,7 @@ data class VideoListScreen(
         )
       }
 
-      // Add to Playlist Dialog
+    // Add to Playlist Dialog
       AddToPlaylistDialog(
         isOpen = addToPlaylistDialogOpen.value,
         videos = selectionManager.getSelectedItems(),
@@ -551,7 +549,6 @@ data class VideoListScreen(
           viewModel.refresh()
         },
       )
-    }
   }
 }
 
@@ -609,12 +606,16 @@ private fun VideoListContent(
   val showLoading = isLoading && videosWithInfo.isEmpty()
   val showEmpty = videosWithInfo.isEmpty() && !isLoading && (hasCompletedInitialLoad || videosWereDeletedOrMoved)
 
+  val topBarPadding = LocalLiquidTopBarHeight.current
+  val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+  val bottomContentPadding = maxOf(navigationBarHeight, navBottomInset + if (showFloatingBottomBar) 88.dp else 16.dp)
+
   when {
     showLoading -> {
       Box(
         modifier = modifier
           .fillMaxSize()
-          .padding(bottom = 80.dp), // Account for bottom navigation bar
+          .padding(top = topBarPadding, bottom = bottomContentPadding),
         contentAlignment = Alignment.Center,
       ) {
         CircularProgressIndicator(
@@ -626,7 +627,7 @@ private fun VideoListContent(
 
     showEmpty -> {
       Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().padding(top = topBarPadding),
         contentAlignment = Alignment.Center,
       ) {
         EmptyState(
@@ -721,6 +722,7 @@ private fun VideoListContent(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
         listState = listState,
+        indicatorTopPadding = topBarPadding,
         modifier = modifier.fillMaxSize(),
       ) {
 
@@ -731,9 +733,7 @@ private fun VideoListContent(
 
         if (mediaLayoutMode == MediaLayoutMode.GRID) {
           Box(
-            modifier = Modifier
-              .fillMaxSize()
-              .padding(bottom = navigationBarHeight)
+            modifier = Modifier.fillMaxSize()
           ) {
             LazyVerticalGridScrollbar(
               state = gridState,
@@ -749,7 +749,8 @@ private fun VideoListContent(
                 contentPadding = PaddingValues(
                   start = 8.dp,
                   end = 8.dp,
-                  bottom = if (showFloatingBottomBar) 88.dp else 16.dp
+                  top = topBarPadding + 4.dp,
+                  bottom = bottomContentPadding,
                 ),
               horizontalArrangement = Arrangement.spacedBy(8.dp),
               verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -786,9 +787,7 @@ private fun VideoListContent(
         }
         } else {
           Box(
-            modifier = Modifier
-              .fillMaxSize()
-              .padding(bottom = navigationBarHeight)
+            modifier = Modifier.fillMaxSize()
           ) {
             LazyColumnScrollbar(
               state = listState,
@@ -803,7 +802,8 @@ private fun VideoListContent(
                 contentPadding = PaddingValues(
                   start = 8.dp,
                   end = 8.dp,
-                  bottom = if (showFloatingBottomBar) 88.dp else 16.dp
+                  top = topBarPadding + 4.dp,
+                  bottom = bottomContentPadding,
                 ),
             ) {
               items(

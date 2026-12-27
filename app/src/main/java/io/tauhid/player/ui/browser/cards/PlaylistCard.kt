@@ -62,7 +62,7 @@ fun PlaylistCard(
       modifier = Modifier
         .background(
           chipBgColor,
-          androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+          io.tauhid.player.ui.glass.GlassCapsule
         )
         .padding(horizontal = 8.dp, vertical = 4.dp),
       color = chipColor,

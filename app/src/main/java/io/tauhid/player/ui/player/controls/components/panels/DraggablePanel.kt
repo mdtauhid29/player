@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import io.tauhid.player.ui.glass.glassPanelShape
+import io.tauhid.player.ui.theme.playerLiquidGlassBorder
 
 import kotlin.math.roundToInt
 
@@ -81,9 +83,10 @@ fun DraggablePanel(
                 .onSizeChanged { panelWidth = it.width }
                 .widthIn(max = 380.dp)
                 .heightIn(max = panelMaxHeight),
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = glassPanelShape(28.dp),
             color = colors.containerColor,
             contentColor = colors.contentColor,
+            border = playerLiquidGlassBorder(),
             tonalElevation = 0.dp,
         ) {
             Column {
